@@ -1,0 +1,38 @@
+# SurfJeton
+
+Carnet de sessions de surf pour la Nuit de l'Info 2026, sujet « Suivre l'activité des surfeurs et l'exposition à leur milieu » (Surfrider Foundation Europe).
+
+Le surfeur note sa session en quelques secondes (spot, horaires, fréquentation, produits utilisés, pollution visible). Surfrider consulte les données agrégées et les exporte en CSV.
+
+## Pages
+
+| URL | Contenu |
+| --- | --- |
+| `/` | Accueil |
+| `/log` | Noter une session (fonctionne hors ligne) |
+| `/sessions` | Carnet personnel, export JSON, suppression |
+| `/surfrider` | Tableau de bord Surfrider (mot de passe) |
+| `/statistiques` | Mesure d'audience publique, sans cookie |
+| `/mentions-legales`, `/confidentialite` | Pages légales |
+
+## Stack
+
+- HTML, CSS et JavaScript sans framework, installable en PWA.
+- Fonctions Node.js dans `api/` (Vercel, région Paris).
+- PostgreSQL (Neon, région Francfort). En local : PGlite en mémoire.
+- Aucune ressource externe : police, images et scripts sont servis par le site (CSP `default-src 'self'`).
+
+## Lancer en local
+
+```bash
+npm install
+npm run dev   # http://localhost:3000, mot de passe Surfrider : surfrider
+```
+
+## Variables d'environnement (production)
+
+| Variable | Rôle |
+| --- | --- |
+| `DATABASE_URL` | Chaîne de connexion Postgres |
+| `SURFRIDER_PASSWORD` | Mot de passe de l'espace Surfrider |
+| `SESSION_SECRET` | Clé de signature du cookie de connexion |

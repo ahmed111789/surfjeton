@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Statistiques de visite · SurfJeton</title>
+  <meta name="description" content="Fréquentation du site, mesurée sans cookie ni identifiant.">
+  <meta name="theme-color" content="#0b3d5c">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon-32.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/press-start-2p.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/stats.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="logo" href="/"><img src="/img/chip.svg" alt="" width="28" height="28">Surf<span>Jeton</span></a>
+      <nav class="site-nav" aria-label="Navigation principale">
+        <ul>
+          <li><a href="/">Accueil</a></li>
+          <li><a href="/log">Noter une session</a></li>
+          <li><a href="/sessions">Mes sessions</a></li>
+          <li><a href="/surfrider">Espace Surfrider</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <div class="wave" aria-hidden="true"></div>
+  <main id="contenu">
+    <h1>Statistiques de visite</h1>
+    <p class="lead">Notre mesure d'audience est un simple compteur de pages vues. Tout le monde peut le consulter ici.</p>
+    <div class="tiles" id="tiles"></div>
+
+    <section class="card" aria-labelledby="days-title">
+      <h2 id="days-title">30 derniers jours</h2>
+      <div id="day-chart"></div>
+    </section>
+
+    <section class="card" aria-labelledby="today-title">
+      <h2 id="today-title">Aujourd'hui, par page</h2>
+      <div class="table-wrap" id="today"></div>
+      <div class="actions"><button class="btn secondary small" type="button" id="refresh">Actualiser</button></div>
+    </section>
+
+    <section class="card" aria-labelledby="pages-title">
+      <h2 id="pages-title">Pages vues sur 30 jours</h2>
+      <div class="table-wrap" id="pages"></div>
+    </section>
+
+    <section class="card sand" aria-labelledby="method-title">
+      <h2 id="method-title">Comment c'est compté</h2>
+      <ul class="reasons">
+        <li>À chaque affichage, la page envoie à notre serveur son seul chemin (par exemple « /log »). Le serveur ajoute 1 au compteur du jour pour cette page.</li>
+        <li>Aucun cookie, aucun identifiant, et l'adresse IP n'est pas enregistrée. Nous ne savons donc pas qui visite, ni combien de personnes différentes.</li>
+        <li>Les compteurs sont conservés 25 mois au maximum, puis supprimés automatiquement.</li>
+        <li>Rien n'étant lu ni déposé sur ton appareil, ce compteur ne demande pas de consentement.</li>
+      </ul>
+      <p>Pour vérifier : actualise cette page, la ligne « /statistiques » d'aujourd'hui augmente de 1.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <ul>
+        <li><a href="/mentions-legales">Mentions légales</a></li>
+        <li><a href="/confidentialite">Confidentialité</a></li>
+        <li><a href="/statistiques">Statistiques de visite</a></li>
+      </ul>
+      <p>Partager SurfJeton :
+        <a data-share="facebook" href="https://www.facebook.com/sharer/sharer.php" target="_blank" rel="noopener noreferrer">Facebook<span class="visually-hidden"> (nouvel onglet)</span></a> ·
+        <a data-share="linkedin" href="https://www.linkedin.com/sharing/share-offsite/" target="_blank" rel="noopener noreferrer">LinkedIn<span class="visually-hidden"> (nouvel onglet)</span></a>
+      </p>
+      <p>Projet étudiant réalisé pendant la Nuit de l'Info 2026. SurfJeton n'est pas un service officiel de Surfrider Foundation Europe.</p>
+    </div>
+  </footer>
+</body>
+</html>

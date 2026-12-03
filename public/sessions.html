@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mes sessions · SurfJeton</title>
+  <meta name="description" content="Ton carnet de sessions de surf et tes données.">
+  <meta name="theme-color" content="#0b3d5c">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon-32.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/press-start-2p.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/sessions.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="logo" href="/"><img src="/img/chip.svg" alt="" width="28" height="28">Surf<span>Jeton</span></a>
+      <nav class="site-nav" aria-label="Navigation principale">
+        <ul>
+          <li><a href="/">Accueil</a></li>
+          <li><a href="/log">Noter une session</a></li>
+          <li><a href="/sessions">Mes sessions</a></li>
+          <li><a href="/surfrider">Espace Surfrider</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <div class="wave" aria-hidden="true"></div>
+  <main id="contenu">
+    <h1>Mes sessions</h1>
+    <p class="lead" id="hello"></p>
+    <div class="tiles" id="tiles"></div>
+
+    <section class="card" aria-labelledby="list-title">
+      <h2 id="list-title">Historique</h2>
+      <div class="status" id="list-status" role="status" aria-live="polite"></div>
+      <ul class="session-list" id="list"></ul>
+      <div class="actions"><a class="btn" href="/log">Noter une session</a></div>
+    </section>
+
+    <section class="card sand" aria-labelledby="pseudo-title">
+      <h2 id="pseudo-title">Ton pseudo</h2>
+      <p>Il reste sur ce téléphone et n'est jamais envoyé.</p>
+      <form id="pseudo-form" class="row">
+        <div class="field">
+          <label for="pseudo">Pseudo</label>
+          <input id="pseudo" type="text" maxlength="30" autocomplete="nickname">
+        </div>
+        <div class="field">
+          <button class="btn secondary block" type="submit">Enregistrer le pseudo</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="data-title">
+      <h2 id="data-title">Mes données</h2>
+      <p>Tes sessions sont liées à un identifiant aléatoire gardé dans ce navigateur, pas à ton nom. Tu peux les télécharger ou les supprimer quand tu veux.</p>
+      <div class="actions">
+        <button class="btn secondary" type="button" id="export">Télécharger mes données (JSON)</button>
+        <button class="btn danger" type="button" id="delete">Supprimer toutes mes sessions</button>
+      </div>
+      <div class="status" id="data-status" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <ul>
+        <li><a href="/mentions-legales">Mentions légales</a></li>
+        <li><a href="/confidentialite">Confidentialité</a></li>
+        <li><a href="/statistiques">Statistiques de visite</a></li>
+      </ul>
+      <p>Partager SurfJeton :
+        <a data-share="facebook" href="https://www.facebook.com/sharer/sharer.php" target="_blank" rel="noopener noreferrer">Facebook<span class="visually-hidden"> (nouvel onglet)</span></a> ·
+        <a data-share="linkedin" href="https://www.linkedin.com/sharing/share-offsite/" target="_blank" rel="noopener noreferrer">LinkedIn<span class="visually-hidden"> (nouvel onglet)</span></a>
+      </p>
+      <p>Projet étudiant réalisé pendant la Nuit de l'Info 2026. SurfJeton n'est pas un service officiel de Surfrider Foundation Europe.</p>
+    </div>
+  </footer>
+</body>
+</html>

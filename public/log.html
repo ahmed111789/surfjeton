@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Noter une session · SurfJeton</title>
+  <meta name="description" content="Enregistre ta session de surf : spot, durée, fréquentation, produits utilisés et pollution visible.">
+  <meta name="theme-color" content="#0b3d5c">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon-32.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/press-start-2p.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/log.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="logo" href="/"><img src="/img/chip.svg" alt="" width="28" height="28">Surf<span>Jeton</span></a>
+      <nav class="site-nav" aria-label="Navigation principale">
+        <ul>
+          <li><a href="/">Accueil</a></li>
+          <li><a href="/log">Noter une session</a></li>
+          <li><a href="/sessions">Mes sessions</a></li>
+          <li><a href="/surfrider">Espace Surfrider</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <div class="wave" aria-hidden="true"></div>
+  <main id="contenu">
+    <h1>Noter une session</h1>
+    <p class="lead">20 secondes, et ta session compte pour la qualité de l'eau.</p>
+
+    <form id="session-form" class="card" novalidate>
+      <fieldset>
+        <legend>Où ?</legend>
+        <div class="field">
+          <label for="spot">Spot</label>
+          <select id="spot" name="spot_id" required></select>
+        </div>
+        <button type="button" class="btn secondary small" id="locate">Trouver le spot le plus proche</button>
+        <p class="hint" id="locate-status" aria-live="polite"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Quand ?</legend>
+        <div class="timer-box">
+          <p id="timer-text"></p>
+          <button type="button" class="btn secondary small" id="timer-btn"></button>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="date">Date</label>
+            <input type="date" id="date" name="date" required>
+          </div>
+          <div class="field">
+            <label for="start">Début</label>
+            <input type="time" id="start" name="start_time" required>
+          </div>
+          <div class="field">
+            <label for="end">Fin</label>
+            <input type="time" id="end" name="end_time" required>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Qui était à l'eau avec toi ? <span class="hint">Une estimation à vue d'œil suffit.</span></legend>
+        <div class="counters" id="counters"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Produits utilisés aujourd'hui <span class="hint">Tout ce qui a touché ta peau ou tes mains.</span></legend>
+        <div class="chips" id="products"></div>
+        <div class="field" id="other-wrap" hidden>
+          <label for="products_other">Autre produit</label>
+          <input type="text" id="products_other" name="products_other" maxlength="60">
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Pollution visible</legend>
+        <div class="chips" id="pollution"></div>
+      </fieldset>
+
+      <div class="field">
+        <label for="note">Une remarque ? <span class="hint">Facultatif. N'y mets ni ton nom ni d'information sur ta santé.</span></label>
+        <textarea id="note" name="note" maxlength="200" aria-describedby="note-count"></textarea>
+        <span class="hint" id="note-count">0 / 200</span>
+      </div>
+
+      <p class="consent">En enregistrant, tu acceptes que cette session serve, sans ton nom, aux statistiques sur l'exposition des surfeurs à la qualité de l'eau. Tu peux tout supprimer à tout moment depuis « Mes sessions ». <a href="/confidentialite">En savoir plus</a></p>
+      <button type="submit" class="btn block" id="submit">Enregistrer la session</button>
+      <div class="status" id="form-status" role="status" aria-live="polite"></div>
+    </form>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <ul>
+        <li><a href="/mentions-legales">Mentions légales</a></li>
+        <li><a href="/confidentialite">Confidentialité</a></li>
+        <li><a href="/statistiques">Statistiques de visite</a></li>
+      </ul>
+      <p>Partager SurfJeton :
+        <a data-share="facebook" href="https://www.facebook.com/sharer/sharer.php" target="_blank" rel="noopener noreferrer">Facebook<span class="visually-hidden"> (nouvel onglet)</span></a> ·
+        <a data-share="linkedin" href="https://www.linkedin.com/sharing/share-offsite/" target="_blank" rel="noopener noreferrer">LinkedIn<span class="visually-hidden"> (nouvel onglet)</span></a>
+      </p>
+      <p>Projet étudiant réalisé pendant la Nuit de l'Info 2026. SurfJeton n'est pas un service officiel de Surfrider Foundation Europe.</p>
+    </div>
+  </footer>
+</body>
+</html>

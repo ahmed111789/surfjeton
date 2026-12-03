@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Espace Surfrider · SurfJeton</title>
+  <meta name="description" content="Données agrégées des sessions de surf pour Surfrider Foundation Europe.">
+  <meta name="theme-color" content="#0b3d5c">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon-32.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/press-start-2p.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/surfrider.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="logo" href="/"><img src="/img/chip.svg" alt="" width="28" height="28">Surf<span>Jeton</span></a>
+      <nav class="site-nav" aria-label="Navigation principale">
+        <ul>
+          <li><a href="/">Accueil</a></li>
+          <li><a href="/log">Noter une session</a></li>
+          <li><a href="/sessions">Mes sessions</a></li>
+          <li><a href="/surfrider">Espace Surfrider</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <div class="wave" aria-hidden="true"></div>
+  <main id="contenu">
+    <h1>Espace Surfrider</h1>
+    <p class="lead">Les sessions de tous les surfeurs, agrégées, pour appuyer une surveillance de l'eau toute l'année.</p>
+
+    <section class="card" id="login-card" hidden aria-labelledby="login-title">
+      <h2 id="login-title">Connexion</h2>
+      <p>Accès réservé aux personnes habilitées.</p>
+      <form id="login-form">
+        <div class="field">
+          <label for="password">Mot de passe</label>
+          <input type="password" id="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn" type="submit">Se connecter</button>
+        <div class="status" id="login-status" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <div id="dashboard" hidden>
+      <section class="card sea" aria-labelledby="filters-title">
+        <h2 id="filters-title">Filtres</h2>
+        <form id="filters" class="filters">
+          <div class="field">
+            <label for="f-town">Ville</label>
+            <select id="f-town" name="town"></select>
+          </div>
+          <div class="field">
+            <label for="f-spot">Spot</label>
+            <select id="f-spot" name="spot"></select>
+          </div>
+          <div class="field">
+            <label for="f-from">Depuis <span class="hint">mois (AAAA-MM)</span></label>
+            <input type="month" id="f-from" name="from" pattern="\d{4}-\d{2}" placeholder="2026-01">
+          </div>
+          <div class="field">
+            <label for="f-to">Jusqu'à <span class="hint">mois (AAAA-MM)</span></label>
+            <input type="month" id="f-to" name="to" pattern="\d{4}-\d{2}" placeholder="2026-12">
+          </div>
+          <div class="field">
+            <button class="btn block" type="submit">Appliquer</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="tiles" id="tiles"></div>
+
+      <section class="card" aria-labelledby="months-title">
+        <h2 id="months-title">Sessions par mois</h2>
+        <div id="month-chart"></div>
+        <p class="legend">
+          <span><i class="season"></i>Mai à septembre : saison balnéaire</span>
+          <span><i class="off"></i>Octobre à avril : aucun contrôle officiel obligatoire</span>
+        </p>
+        <details>
+          <summary>Voir les chiffres</summary>
+          <div class="table-wrap" id="month-table"></div>
+        </details>
+      </section>
+
+      <section class="card" aria-labelledby="spots-title">
+        <h2 id="spots-title">Par spot</h2>
+        <div class="table-wrap" id="spot-table"></div>
+      </section>
+
+      <section class="card" aria-labelledby="pollution-title">
+        <h2 id="pollution-title">Pollution signalée</h2>
+        <ul class="bars" id="pollution-bars"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="products-title">
+        <h2 id="products-title">Produits utilisés</h2>
+        <ul class="bars" id="product-bars"></ul>
+      </section>
+
+      <div class="actions">
+        <a class="btn" id="export" href="/api/surfrider/export" download>Exporter en CSV</a>
+        <button class="btn secondary" type="button" id="logout">Se déconnecter</button>
+      </div>
+      <div class="status" id="dash-status" role="status" aria-live="polite"></div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <ul>
+        <li><a href="/mentions-legales">Mentions légales</a></li>
+        <li><a href="/confidentialite">Confidentialité</a></li>
+        <li><a href="/statistiques">Statistiques de visite</a></li>
+      </ul>
+      <p>Partager SurfJeton :
+        <a data-share="facebook" href="https://www.facebook.com/sharer/sharer.php" target="_blank" rel="noopener noreferrer">Facebook<span class="visually-hidden"> (nouvel onglet)</span></a> ·
+        <a data-share="linkedin" href="https://www.linkedin.com/sharing/share-offsite/" target="_blank" rel="noopener noreferrer">LinkedIn<span class="visually-hidden"> (nouvel onglet)</span></a>
+      </p>
+      <p>Projet étudiant réalisé pendant la Nuit de l'Info 2026. SurfJeton n'est pas un service officiel de Surfrider Foundation Europe.</p>
+    </div>
+  </footer>
+</body>
+</html>

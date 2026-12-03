@@ -1,0 +1,16 @@
+{
+  "name": "SurfJeton",
+  "short_name": "SurfJeton",
+  "description": "Note tes sessions de surf en 20 secondes et aide Surfrider à suivre la qualité de l'eau.",
+  "lang": "fr",
+  "start_url": "/log",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3fbfc",
+  "theme_color": "#0b3d5c",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

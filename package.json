@@ -1,0 +1,19 @@
+{
+  "name": "surfjeton",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Carnet de sessions de surf qui transmet des données utiles à Surfrider Foundation Europe.",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1"
+  }
+}
