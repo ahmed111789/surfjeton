@@ -52,6 +52,13 @@ export async function seed(query) {
   episode('biarritz-cote-des-basques', 150, 5, 3);
   episode('anglet-cavaliers', 12, 3, 3);
 
+  // Un doublon ce mois-ci (session envoyée deux fois) pour la démonstration Data Detective.
+  const dupDate = iso(new Date(today.getTime() - (today.getUTCDate() > 1 ? DAY : 0)));
+  for (const [start, end] of [['10:00', '11:40'], ['10:05', '11:40']]) {
+    rows.push({ id: randomUUID(), device: devices[20], spot: 'biarritz-cote-des-basques', date: dupDate, start, end,
+      swimmers: 0, riders: 8, products: [], pollution: ['rien'], rating: 4 });
+  }
+
   for (const r of rows) {
     const [h1, m1] = r.start.split(':').map(Number);
     const [h2, m2] = r.end.split(':').map(Number);

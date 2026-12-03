@@ -3,6 +3,7 @@ import {
   KEYS, store, api, deviceId, el, showStatus, formatDate, formatKm,
   getSpots, favorites, getPosition, checkProximity, proximityMessage
 } from './app.js';
+import { renderDetective } from './detective.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const mapBox = document.getElementById('map');
@@ -166,6 +167,8 @@ function renderCard(s) {
       confirmBtn, pendStatus);
   }
 
+  const ddBox = el('section', { class: 'dd-box', 'aria-label': 'Vérification du temps passé dans l’eau' }, el('p', { class: 'hint' }, 'Calcul en cours…'));
+  renderDetective(ddBox, s);
   card.replaceChildren(...[
     el('div', { class: 'spot-head' },
       el('div', {}, el('h2', {}, s.name), el('p', { class: 'hint' }, `${s.town}${d != null ? ` · à ${formatKm(d)}` : ''}`)),
@@ -181,6 +184,7 @@ function renderCard(s) {
       el('div', {}, el('h3', {}, 'Pollution signalée'), pollution)),
     el('h3', {}, 'Santé'),
     healthBlock(s.health),
+    ddBox,
     actions,
     el('p', { class: 'hint source' }, 'Informations déclarées par les surfeurs : ce n’est pas un avis officiel sur la qualité de l’eau.')
   ].filter(Boolean));
