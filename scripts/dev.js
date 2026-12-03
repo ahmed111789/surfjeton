@@ -60,13 +60,9 @@ const server = http.createServer(async (req, res) => {
   for (const { key, value } of globalHeaders) res.setHeader(key, value);
 
   if (url.pathname.startsWith('/api/')) {
-    const file = path.join(root, `${path.normalize(url.pathname)}.js`);
-    if (!file.startsWith(apiDir) || !(await isFile(file))) {
-      res.statusCode = 404;
-      return res.end('{"error":"Not found"}');
-    }
     try {
-      const mod = await import(pathToFileURL(file).href);
+      // Même point d'entrée qu'en production : api/router.js.
+      const mod = await import(pathToFileURL(path.join(apiDir, 'router.js')).href);
       return await mod.default(req, res);
     } catch (err) {
       console.error(err);

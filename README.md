@@ -22,7 +22,7 @@ Le surfeur note sa session en quelques secondes (spot, horaires, fréquentation,
 ## Stack
 
 - HTML, CSS et JavaScript sans framework, installable en PWA.
-- Fonctions Node.js dans `api/` (Vercel, région Paris).
+- Une seule fonction Node.js (`api/router.js`, région Paris) qui sert toutes les routes de `routes/`.
 - PostgreSQL (Neon, région Francfort). En local : PGlite en mémoire.
 - Aucune ressource externe : police, images et scripts sont servis par le site (CSP `default-src 'self'`).
 
