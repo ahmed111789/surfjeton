@@ -1,6 +1,7 @@
 import { query } from '../lib/db.js';
 import { send, readJson, deviceIdFrom, isUuid, methodNotAllowed, handleError } from '../lib/http.js';
-import { SPOTS, PRODUCTS, POLLUTION, COUNTERS } from '../public/js/data.js';
+import { PRODUCTS, POLLUTION, COUNTERS } from '../public/js/data.js';
+import { findSpot } from '../lib/spots.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -28,9 +29,9 @@ function pickKeys(value, allowed, field) {
   return keys;
 }
 
-function validate(body) {
+async function validate(body) {
   if (!isUuid(body.id)) throw invalid('Identifiant de session invalide');
-  if (!SPOTS.some((s) => s.id === body.spot_id)) throw invalid('Spot inconnu');
+  if (!(await findSpot(body.spot_id))) throw invalid('Spot inconnu');
 
   if (!DATE_RE.test(body.date || '')) throw invalid('Date invalide');
   const day = new Date(`${body.date}T12:00:00Z`);
@@ -54,6 +55,8 @@ function validate(body) {
 
   const products = pickKeys(body.products, PRODUCT_KEYS, 'Produits');
   let pollution = pickKeys(body.pollution, POLLUTION_KEYS, 'Pollution');
+  const rating = body.rating == null ? null : Number(body.rating);
+  if (rating !== null && !(Number.isInteger(rating) && rating >= 1 && rating <= 5)) throw invalid('Note invalide');
   if (pollution.length > 1) pollution = pollution.filter((k) => k !== 'rien');
 
   return {
@@ -67,19 +70,21 @@ function validate(body) {
     products,
     products_other: products.includes('autre') ? cleanText(body.products_other, 60) : null,
     pollution,
-    note: cleanText(body.note, 200)
+    note: cleanText(body.note, 200),
+    rating
   };
 }
 
 const SELECT_MINE = `
-  SELECT id, spot_id, session_date::text AS date,
+  SELECT s.id, s.spot_id, s.session_date::text AS date,
          to_char(start_time, 'HH24:MI') AS start_time,
          to_char(end_time, 'HH24:MI') AS end_time,
          duration_min, swimmers, riders, boats_fishing, boats_leisure, boats_sailing,
-         products, products_other, pollution, note
-  FROM sessions
-  WHERE device_id = $1
-  ORDER BY session_date DESC, start_time DESC
+         products, products_other, pollution, note, rating,
+         h.symptoms AS health
+  FROM sessions s LEFT JOIN health_reports h ON h.session_id = s.id
+  WHERE s.device_id = $1
+  ORDER BY s.session_date DESC, s.start_time DESC
   LIMIT 500`;
 
 export default async function handler(req, res) {
@@ -93,16 +98,16 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const s = validate(await readJson(req));
+      const s = await validate(await readJson(req));
       await query(
         `INSERT INTO sessions (id, device_id, spot_id, session_date, start_time, end_time, duration_min,
            swimmers, riders, boats_fishing, boats_leisure, boats_sailing,
-           products, products_other, pollution, note)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+           products, products_other, pollution, note, rating)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
          ON CONFLICT (id) DO NOTHING`,
         [s.id, device, s.spot_id, s.date, s.start_time, s.end_time, s.duration,
           s.swimmers, s.riders, s.boats_fishing, s.boats_leisure, s.boats_sailing,
-          s.products, s.products_other, s.pollution, s.note]
+          s.products, s.products_other, s.pollution, s.note, s.rating]
       );
       // Durée de conservation annoncée dans la politique de confidentialité.
       await query(`DELETE FROM sessions WHERE created_at < now() - interval '${RETENTION}'`);
@@ -111,6 +116,9 @@ export default async function handler(req, res) {
 
     if (req.method === 'DELETE') {
       const rows = await query('DELETE FROM sessions WHERE device_id = $1 RETURNING id', [device]);
+      await query('DELETE FROM health_reports WHERE device_id = $1', [device]);
+      await query('DELETE FROM spot_confirmations WHERE device_id = $1', [device]);
+      await query('UPDATE custom_spots SET created_by = NULL WHERE created_by = $1', [device]);
       return send(res, 200, { deleted: rows.length });
     }
 

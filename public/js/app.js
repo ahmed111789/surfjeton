@@ -5,7 +5,10 @@ const KEYS = {
   queue: 'sj_queue',
   pseudo: 'sj_pseudo',
   timer: 'sj_timer_start',
-  lastSpot: 'sj_last_spot'
+  lastSpot: 'sj_last_spot',
+  favorites: 'sj_favorites',
+  demo: 'sj_demo_mode',
+  spots: 'sj_spots_cache'
 };
 export { KEYS };
 
@@ -59,6 +62,68 @@ export async function api(path, { method = 'GET', body, device = deviceId() } = 
     throw err;
   }
   return data;
+}
+
+// ---------- Spots, favoris, position ----------
+
+import { SPOTS, PROXIMITY_KM, distanceKm } from './data.js';
+
+// Liste publique des spots avec leur fiche ; gardée en cache pour fonctionner sans réseau.
+export async function getSpots() {
+  try {
+    const { spots } = await api('/api/spots');
+    store.set(KEYS.spots, spots);
+    return spots;
+  } catch {
+    return store.get(KEYS.spots) || SPOTS.map((s) => ({ ...s, public: true }));
+  }
+}
+
+export const favorites = {
+  all: () => store.get(KEYS.favorites, []),
+  has: (id) => favorites.all().includes(id),
+  toggle(id) {
+    const list = favorites.all();
+    const next = list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+    store.set(KEYS.favorites, next);
+    return next.includes(id);
+  }
+};
+
+export const demoMode = () => store.get(KEYS.demo, false) === true;
+
+// La position reste sur l'appareil : elle n'est jamais envoyée au serveur.
+export function getPosition() {
+  return new Promise((resolve, reject) => {
+    if (!('geolocation' in navigator)) return reject(new Error('unavailable'));
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude }),
+      (err) => reject(err),
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 }
+    );
+  });
+}
+
+// Vérifie que l'utilisateur est à moins de 10 km du spot (sauf mode démo).
+export async function checkProximity(spot) {
+  if (demoMode()) return { ok: true, demo: true };
+  try {
+    const here = await getPosition();
+    const km = distanceKm(here, spot);
+    return { ok: km <= PROXIMITY_KM, km };
+  } catch (err) {
+    return { ok: false, error: err && err.code === 1 ? 'denied' : 'unavailable' };
+  }
+}
+
+export function proximityMessage(result, action) {
+  if (result.error === 'denied') return `Autorise la localisation pour ${action} : il faut être à moins de ${PROXIMITY_KM} km du spot.`;
+  if (result.error) return `Position introuvable : impossible de vérifier que tu es à moins de ${PROXIMITY_KM} km du spot.`;
+  return `Tu es à ${Math.round(result.km)} km de ce spot. Il faut être à moins de ${PROXIMITY_KM} km pour ${action}.`;
+}
+
+export function formatKm(km) {
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(km < 10 ? 1 : 0).replace('.', ',')} km`;
 }
 
 // ---------- File d'attente hors ligne ----------

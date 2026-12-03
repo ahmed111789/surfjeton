@@ -1,5 +1,5 @@
 import { SPOTS, POLLUTION, PRODUCTS, spotById, labelOf } from './data.js';
-import { api, showStatus, el, formatDuration } from './app.js';
+import { api, showStatus, el, formatDuration, getSpots } from './app.js';
 import { barChart, table } from './chart.js';
 
 const loginCard = document.getElementById('login-card');
@@ -10,6 +10,7 @@ const spotSelect = document.getElementById('f-spot');
 const exportLink = document.getElementById('export');
 const dashStatus = document.getElementById('dash-status');
 
+let allSpots = SPOTS;
 const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 const SEASON = '#0b7285';
 const OFF_SEASON = '#c2410c';
@@ -99,7 +100,7 @@ function renderSpots(bySpot) {
   if (!bySpot.length) return box.replaceChildren(el('p', {}, 'Aucune session.'));
   box.replaceChildren(table(['Spot', 'Ville', 'Sessions', "Temps dans l'eau", 'Avec pollution'],
     bySpot.map((r) => {
-      const s = spotById(r.spot_id) || { name: r.spot_id, town: '' };
+      const s = spotById(r.spot_id, allSpots) || { name: r.spot_id, town: '' };
       return [s.name, s.town, String(r.sessions), formatDuration(r.minutes), String(r.with_pollution)];
     }), [2, 3, 4]));
 }
@@ -171,4 +172,4 @@ filters.addEventListener('submit', (e) => {
 
 fillTowns();
 fillSpots();
-load();
+getSpots().then((list) => { allSpots = list; load(); });

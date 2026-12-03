@@ -77,4 +77,11 @@ const server = http.createServer(async (req, res) => {
   res.end(await readFile(target));
 });
 
+if (process.env.SEED) {
+  const { seed } = await import('./seed.js');
+  const { query } = await import('../lib/db.js');
+  await query('SELECT 1');
+  console.log(`${await seed(query)} sessions de démonstration ajoutées`);
+}
+
 server.listen(port, () => console.log(`SurfJeton sur http://localhost:${port}`));

@@ -1,5 +1,5 @@
-import { POLLUTION, spotById, labelOf } from './data.js';
-import { KEYS, store, api, deviceId, queue, formatDuration, formatDate, showStatus, el } from './app.js';
+import { POLLUTION, SYMPTOMS, ICONS, spotById, labelOf } from './data.js';
+import { KEYS, store, api, deviceId, queue, formatDuration, formatDate, showStatus, el, getSpots } from './app.js';
 
 const list = document.getElementById('list');
 const listStatus = document.getElementById('list-status');
@@ -10,6 +10,8 @@ const pseudoInput = document.getElementById('pseudo');
 const deleteBtn = document.getElementById('delete');
 
 let sessions = [];
+let spots = [];
+const spotOf = (id) => spotById(id, spots) || spotById(id) || { name: id, town: '' };
 
 function weekKey(iso) {
   const d = new Date(`${iso}T12:00:00`);
@@ -57,9 +59,11 @@ function renderList() {
     return;
   }
   for (const s of sessions) {
-    const spot = spotById(s.spot_id) || { name: s.spot_id, town: '' };
+    const spot = spotOf(s.spot_id);
     const tags = (s.pollution || []).map((k) => el('span', { class: k === 'rien' ? 'tag clean' : 'tag' }, labelOf(POLLUTION, k)));
     if (s.pending) tags.unshift(el('span', { class: 'tag pending' }, 'En attente d’envoi'));
+    if (s.rating) tags.unshift(el('span', { class: 'tag rating' }, `${'★'.repeat(s.rating)}${'☆'.repeat(5 - s.rating)}`));
+    if (s.health) tags.push(el('span', { class: s.health.includes('rien') ? 'tag clean' : 'tag' }, `Bilan : ${s.health.map((k) => labelOf(SYMPTOMS, k)).join(', ')}`));
     list.append(el('li', {},
       el('span', { class: 'when' }, formatDate(s.date)),
       el('span', { class: 'where' }, `${spot.name} · ${spot.town}`),
@@ -91,6 +95,68 @@ async function load() {
     .sort((a, b) => (b.date + b.start_time).localeCompare(a.date + a.start_time));
   renderTiles();
   renderList();
+  renderHealthCheck();
+}
+
+// ---------- Bilan santé du lendemain ----------
+
+const healthCard = document.getElementById('health-card');
+
+function renderHealthCheck() {
+  const now = Date.now();
+  const due = sessions.find((s) => !s.pending && !s.health && !store.get(`sj_health_skip_${s.id}`)
+    && (now - Date.parse(`${s.date}T${s.end_time}`)) > 12 * 3600 * 1000
+    && (now - Date.parse(`${s.date}T12:00:00`)) < 10 * 86400000);
+  if (!due) {
+    healthCard.hidden = true;
+    return;
+  }
+  const spot = spotOf(due.spot_id);
+  const picks = el('div', { class: 'picks' }, ...SYMPTOMS.map(([value, label]) =>
+    el('label', { class: 'pick' }, el('input', { type: 'checkbox', name: 'symptoms', value }),
+      el('span', { class: 'pick-card' }, el('span', { class: 'pick-icon', 'aria-hidden': 'true' }, ICONS[value] || '•'), el('span', { class: 'pick-label' }, label)))));
+  picks.addEventListener('change', (e) => {
+    if (!e.target.checked) return;
+    for (const box of picks.querySelectorAll('input')) {
+      if (box !== e.target && (e.target.value === 'rien' || box.value === 'rien')) box.checked = false;
+    }
+  });
+  const consent = el('input', { type: 'checkbox', id: 'health-consent' });
+  const status = el('div', { class: 'status', role: 'status', 'aria-live': 'polite' });
+  const send = el('button', { type: 'submit', class: 'btn' }, 'Envoyer mon bilan');
+  const skip = el('button', { type: 'button', class: 'btn secondary' }, 'Plus tard / ne pas répondre');
+  const form = el('form', {},
+    el('fieldset', {}, el('legend', {}, 'Depuis ta session, as-tu eu…'), picks),
+    el('label', { class: 'switch consent-box', for: 'health-consent' }, consent,
+      el('span', {}, "J'accepte que cette réponse sur ma santé soit enregistrée et utilisée, sans mon nom, pour alerter les surfeurs sur ce spot. Je peux la supprimer à tout moment.")),
+    el('div', { class: 'actions' }, send, skip), status);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const symptoms = [...picks.querySelectorAll('input:checked')].map((i) => i.value);
+    if (!symptoms.length) return showStatus(status, 'Choisis au moins une réponse.', 'error');
+    if (!consent.checked) return showStatus(status, 'Coche la case de consentement pour envoyer ton bilan.', 'error');
+    send.disabled = true;
+    try {
+      await api('/api/health', { method: 'POST', body: { session_id: due.id, symptoms, consent: true } });
+      due.health = symptoms;
+      showStatus(status, 'Merci ! Ton bilan aide les autres surfeurs.', 'ok');
+      setTimeout(() => { renderList(); renderHealthCheck(); }, 1200);
+    } catch (err) {
+      showStatus(status, err.message, 'error');
+      send.disabled = false;
+    }
+  });
+  skip.addEventListener('click', () => {
+    store.set(`sj_health_skip_${due.id}`, true);
+    renderHealthCheck();
+  });
+
+  healthCard.replaceChildren(
+    el('h2', { id: 'health-title' }, 'Bilan du lendemain'),
+    el('p', {}, `Comment tu te sens depuis ta session du ${formatDate(due.date, { weekday: 'long', day: 'numeric', month: 'long' })} à ${spot.name} ? C'est facultatif, mais c'est ce qui permet de prévenir les autres surfeurs.`),
+    form);
+  healthCard.hidden = false;
 }
 
 // ---------- Pseudo (local uniquement) ----------
@@ -157,4 +223,4 @@ deleteBtn.addEventListener('click', async () => {
 
 document.addEventListener('sj:synced', load);
 renderHello();
-load();
+getSpots().then((list) => { spots = list; load(); });

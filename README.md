@@ -9,6 +9,7 @@ Le surfeur note sa session en quelques secondes (spot, horaires, fréquentation,
 | URL | Contenu |
 | --- | --- |
 | `/` | Accueil |
+| `/spots` | Carte des spots, fiche publique (note, pollution, symptômes, délai de retour à la normale), favoris |
 | `/log` | Noter une session (fonctionne hors ligne) |
 | `/sessions` | Carnet personnel, export JSON, suppression |
 | `/surfrider` | Tableau de bord Surfrider (mot de passe) |
@@ -27,7 +28,10 @@ Le surfeur note sa session en quelques secondes (spot, horaires, fréquentation,
 ```bash
 npm install
 npm run dev   # http://localhost:3000, mot de passe Surfrider : surfrider
+SEED=1 npm run dev   # avec des données de démonstration fictives
 ```
+
+Pour remplir la base de production avec les mêmes données fictives : `DATABASE_URL=... node scripts/seed.js`.
 
 ## Variables d'environnement (production)
 

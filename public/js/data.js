@@ -36,6 +36,28 @@ export const POLLUTION = [
   ['rien', 'Rien de visible']
 ];
 
+// Bilan santé du lendemain (donnée sensible, consentement séparé).
+export const SYMPTOMS = [
+  ['rien', 'Rien, tout va bien'],
+  ['oreilles', 'Oreilles (otite)'],
+  ['ventre', 'Ventre (gastro)'],
+  ['peau', 'Peau (irritation)'],
+  ['yeux', 'Yeux'],
+  ['gorge', 'Gorge / nez'],
+  ['autre', 'Autre']
+];
+
+export const ICONS = {
+  creme_solaire: '🧴', parfum_deodorant: '🌸', creme_hydratante: '💧', maquillage: '💄',
+  essence: '⛽', cigarette: '🚬', engrais_pesticides: '🌾', peintures: '🎨', autre: '➕',
+  dechets: '🥤', mousse: '🫧', film_huileux: '🛢️', couleur: '🟤', odeur: '👃',
+  animaux_morts: '🐟', algues: '🌿', rien: '😊',
+  oreilles: '👂', ventre: '🤢', peau: '🩹', yeux: '👁️', gorge: '🤧'
+};
+
+// Distance maximale pour démarrer une session, noter ou confirmer un spot.
+export const PROXIMITY_KM = 10;
+
 export const COUNTERS = [
   ['swimmers', 'Baigneurs'],
   ['riders', 'Autres pratiquants (surf, kite, paddle…)'],
@@ -46,9 +68,17 @@ export const COUNTERS = [
 
 // Pages comptées par la mesure d'audience maison.
 export const TRACKED_PAGES = [
-  '/', '/log', '/sessions', '/surfrider',
+  '/', '/log', '/spots', '/sessions', '/surfrider',
   '/mentions-legales', '/confidentialite', '/statistiques', '/404'
 ];
 
-export const spotById = (id) => SPOTS.find((s) => s.id === id);
+export const spotById = (id, list = SPOTS) => list.find((s) => s.id === id);
+
+export function distanceKm(a, b) {
+  const rad = (d) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}
 export const labelOf = (list, key) => (list.find(([k]) => k === key) || [key, key])[1];

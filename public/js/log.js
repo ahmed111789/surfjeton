@@ -1,5 +1,8 @@
-import { SPOTS, PRODUCTS, POLLUTION, COUNTERS, spotById } from './data.js';
-import { KEYS, store, api, deviceId, queue, today, timeOf, showStatus, el, formatDuration } from './app.js';
+import { SPOTS, PRODUCTS, POLLUTION, COUNTERS, ICONS, spotById, distanceKm } from './data.js';
+import {
+  KEYS, store, api, deviceId, queue, today, timeOf, showStatus, el, formatDuration,
+  getSpots, favorites, checkProximity, proximityMessage, formatKm, getPosition
+} from './app.js';
 
 const form = document.getElementById('session-form');
 const spotSelect = document.getElementById('spot');
@@ -14,15 +17,26 @@ const noteCount = document.getElementById('note-count');
 
 // ---------- Construction du formulaire ----------
 
+let spots = SPOTS;
+
 function buildSpots() {
-  spotSelect.append(el('option', { value: '' }, 'Choisis un spot'));
-  for (const town of [...new Set(SPOTS.map((s) => s.town))]) {
-    const group = el('optgroup', { label: town });
-    for (const s of SPOTS.filter((x) => x.town === town)) group.append(el('option', { value: s.id }, s.name));
+  const current = spotSelect.value;
+  spotSelect.replaceChildren(el('option', { value: '' }, 'Choisis un spot'));
+  const favs = spots.filter((s) => favorites.has(s.id));
+  if (favs.length) {
+    const group = el('optgroup', { label: '★ Mes spots favoris' });
+    for (const s of favs) group.append(el('option', { value: s.id }, `${s.name} (${s.town})`));
     spotSelect.append(group);
   }
-  const last = store.get(KEYS.lastSpot);
-  if (last && spotById(last)) spotSelect.value = last;
+  for (const town of [...new Set(spots.map((s) => s.town))]) {
+    const group = el('optgroup', { label: town });
+    for (const s of spots.filter((x) => x.town === town)) {
+      group.append(el('option', { value: s.id }, s.public ? s.name : `${s.name} (en attente de confirmation)`));
+    }
+    spotSelect.append(group);
+  }
+  const wanted = new URLSearchParams(location.search).get('spot') || current || store.get(KEYS.lastSpot);
+  if (wanted && spotById(wanted, spots)) spotSelect.value = wanted;
 }
 
 function buildCounters() {
@@ -41,11 +55,37 @@ function buildCounters() {
   }
 }
 
-function buildChips(containerId, name, items) {
+function buildPicks(containerId, name, items) {
   const box = document.getElementById(containerId);
   for (const [value, label] of items) {
-    box.append(el('label', { class: 'chip' }, el('input', { type: 'checkbox', name, value }), el('span', {}, label)));
+    box.append(el('label', { class: 'pick' },
+      el('input', { type: 'checkbox', name, value }),
+      el('span', { class: 'pick-card' },
+        el('span', { class: 'pick-icon', 'aria-hidden': 'true' }, ICONS[value] || '•'),
+        el('span', { class: 'pick-label' }, label))));
   }
+}
+
+function buildStars() {
+  const box = document.getElementById('stars');
+  const words = ['Mauvaise', 'Bof', 'Correcte', 'Bonne', 'Excellente'];
+  for (let n = 1; n <= 5; n++) {
+    box.append(el('label', { class: 'star', title: words[n - 1] },
+      el('input', { type: 'radio', name: 'rating', value: String(n) }),
+      el('span', { 'aria-hidden': 'true' }, '★'),
+      el('span', { class: 'visually-hidden' }, `${n} sur 5 : ${words[n - 1]}`)));
+  }
+  box.append(el('span', { class: 'star-word', id: 'star-word', 'aria-hidden': 'true' }));
+  const paint = (value) => {
+    box.querySelectorAll('.star').forEach((star, i) => star.classList.toggle('on', i < value));
+    document.getElementById('star-word').textContent = value ? words[value - 1] : '';
+  };
+  box.addEventListener('change', () => paint(Number(form.querySelector('input[name="rating"]:checked')?.value || 0)));
+  box.addEventListener('mouseover', (e) => {
+    const star = e.target.closest('.star');
+    if (star) paint([...box.querySelectorAll('.star')].indexOf(star) + 1);
+  });
+  box.addEventListener('mouseleave', () => paint(Number(form.querySelector('input[name="rating"]:checked')?.value || 0)));
 }
 
 // ---------- Heures et chrono ----------
@@ -78,53 +118,40 @@ function renderTimer() {
   }
 }
 
-timerBtn.addEventListener('click', () => {
-  if (store.get(KEYS.timer)) store.remove(KEYS.timer);
-  else store.set(KEYS.timer, new Date().toISOString());
+timerBtn.addEventListener('click', async () => {
+  if (store.get(KEYS.timer)) {
+    store.remove(KEYS.timer);
+  } else {
+    const spot = spotById(spotSelect.value, spots);
+    if (!spot) return fail('Choisis d’abord ton spot.', spotSelect);
+    const near = await checkProximity(spot);
+    if (!near.ok) return fail(proximityMessage(near, 'démarrer une session'));
+    showStatus(status, '');
+    store.set(KEYS.timer, new Date().toISOString());
+  }
   setDefaultTimes();
   renderTimer();
 });
 
 // ---------- Spot le plus proche ----------
 
-function distanceKm(a, b) {
-  const rad = (d) => (d * Math.PI) / 180;
-  const dLat = rad(b.lat - a.lat);
-  const dLng = rad(b.lng - a.lng);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.sqrt(h));
-}
-
-document.getElementById('locate').addEventListener('click', () => {
-  if (!('geolocation' in navigator)) {
-    locateStatus.textContent = "La localisation n'est pas disponible sur cet appareil.";
-    return;
-  }
+document.getElementById('locate').addEventListener('click', async () => {
   locateStatus.textContent = 'Recherche de ta position…';
-  navigator.geolocation.getCurrentPosition(
-    ({ coords }) => {
-      const here = { lat: coords.latitude, lng: coords.longitude };
-      let best = null;
-      let best_d = Infinity;
-      for (const s of SPOTS) {
-        const d = distanceKm(here, s);
-        if (d < best_d) { best = s; best_d = d; }
-      }
-      if (best_d > 30) {
-        locateStatus.textContent = `Aucun spot connu à moins de 30 km (le plus proche est à ${Math.round(best_d)} km). Choisis dans la liste.`;
-        return;
-      }
-      spotSelect.value = best.id;
-      const km = best_d < 1 ? `${Math.round(best_d * 1000)} m` : `${best_d.toFixed(1).replace('.', ',')} km`;
-      locateStatus.textContent = `Spot le plus proche : ${best.name} (${best.town}), à ${km}. Ta position n'est ni envoyée ni enregistrée.`;
-    },
-    (err) => {
-      locateStatus.textContent = err.code === 1
-        ? 'Localisation refusée : choisis ton spot dans la liste.'
-        : 'Position introuvable : choisis ton spot dans la liste.';
-    },
-    { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
-  );
+  try {
+    const here = await getPosition();
+    const sorted = spots.map((s) => ({ s, d: distanceKm(here, s) })).sort((a, b) => a.d - b.d);
+    const { s: best, d } = sorted[0];
+    if (d > 30) {
+      locateStatus.textContent = `Aucun spot connu à moins de 30 km (le plus proche est à ${Math.round(d)} km). Tu peux en ajouter un depuis la carte.`;
+      return;
+    }
+    spotSelect.value = best.id;
+    locateStatus.textContent = `Spot le plus proche : ${best.name} (${best.town}), à ${formatKm(d)}. Ta position n'est ni envoyée ni enregistrée.`;
+  } catch (err) {
+    locateStatus.textContent = err && err.code === 1
+      ? 'Localisation refusée : choisis ton spot dans la liste.'
+      : 'Position introuvable : choisis ton spot dans la liste.';
+  }
 });
 
 // ---------- Interactions ----------
@@ -133,12 +160,14 @@ document.getElementById('products').addEventListener('change', () => {
   otherWrap.hidden = !form.querySelector('input[name="products"][value="autre"]').checked;
 });
 
-document.getElementById('pollution').addEventListener('change', (e) => {
-  if (!e.target.checked) return;
-  for (const box of form.querySelectorAll('input[name="pollution"]')) {
-    if (box === e.target) continue;
-    if (e.target.value === 'rien' || box.value === 'rien') box.checked = false;
+const clean = document.getElementById('clean');
+const pollutionBox = document.getElementById('pollution');
+clean.addEventListener('change', () => {
+  for (const box of pollutionBox.querySelectorAll('input')) {
+    if (clean.checked) box.checked = false;
+    box.disabled = clean.checked;
   }
+  pollutionBox.classList.toggle('is-disabled', clean.checked);
 });
 
 note.addEventListener('input', () => {
@@ -165,7 +194,13 @@ function success(text) {
 function resetAfterSave() {
   store.remove(KEYS.timer);
   for (const [key] of COUNTERS) form[key].value = '0';
-  for (const box of form.querySelectorAll('input[type="checkbox"]')) box.checked = false;
+  for (const box of form.querySelectorAll('input[type="checkbox"], input[type="radio"]')) {
+    box.checked = false;
+    box.disabled = false;
+  }
+  pollutionBox.classList.remove('is-disabled');
+  form.querySelectorAll('.star').forEach((s) => s.classList.remove('on'));
+  document.getElementById('star-word').textContent = '';
   form.products_other.value = '';
   otherWrap.hidden = true;
   note.value = '';
@@ -178,7 +213,7 @@ form.addEventListener('submit', async (e) => {
   e.preventDefault();
   showStatus(status, '');
 
-  const spot = spotById(spotSelect.value);
+  const spot = spotById(spotSelect.value, spots);
   if (!spot) return fail('Choisis un spot.', spotSelect);
   if (!form.date.value) return fail('Indique la date.', form.date);
   if (!form.start_time.value || !form.end_time.value) return fail('Indique les heures de début et de fin.', form.start_time);
@@ -194,14 +229,21 @@ form.addEventListener('submit', async (e) => {
     end_time: form.end_time.value,
     products: checked('products'),
     products_other: form.products_other.value.trim() || null,
-    pollution: checked('pollution'),
-    note: note.value.trim() || null
+    pollution: clean.checked ? ['rien'] : checked('pollution'),
+    note: note.value.trim() || null,
+    rating: Number(form.querySelector('input[name="rating"]:checked')?.value) || null
   };
   for (const [key] of COUNTERS) session[key] = Math.min(999, Math.max(0, parseInt(form[key].value, 10) || 0));
 
+  submitBtn.disabled = true;
+  showStatus(status, 'Vérification de ta position…');
+  const near = await checkProximity(spot);
+  if (!near.ok) {
+    submitBtn.disabled = false;
+    return fail(proximityMessage(near, 'enregistrer une session sur ce spot'));
+  }
   const device = deviceId({ create: true });
   store.set(KEYS.lastSpot, spot.id);
-  submitBtn.disabled = true;
   const summary = `${formatDuration(duration)} à ${spot.name} (${spot.town}).`;
 
   try {
@@ -223,8 +265,10 @@ form.addEventListener('submit', async (e) => {
 });
 
 buildSpots();
+getSpots().then((list) => { spots = list; buildSpots(); });
 buildCounters();
-buildChips('products', 'products', PRODUCTS);
-buildChips('pollution', 'pollution', POLLUTION);
+buildPicks('products', 'products', PRODUCTS);
+buildPicks('pollution', 'pollution', POLLUTION.filter(([k]) => k !== 'rien'));
+buildStars();
 setDefaultTimes();
 renderTimer();

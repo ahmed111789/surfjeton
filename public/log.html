@@ -21,6 +21,7 @@
       <nav class="site-nav" aria-label="Navigation principale">
         <ul>
           <li><a href="/">Accueil</a></li>
+          <li><a href="/spots">Spots</a></li>
           <li><a href="/log">Noter une session</a></li>
           <li><a href="/sessions">Mes sessions</a></li>
           <li><a href="/surfrider">Espace Surfrider</a></li>
@@ -47,7 +48,10 @@
           <label for="spot">Spot</label>
           <select id="spot" name="spot_id" required></select>
         </div>
-        <button type="button" class="btn secondary small" id="locate">Trouver le spot le plus proche</button>
+        <div class="actions tight">
+          <button type="button" class="btn secondary small" id="locate">Trouver le spot le plus proche</button>
+          <a class="btn secondary small" href="/spots">Voir la carte</a>
+        </div>
         <p class="hint" id="locate-status" aria-live="polite"></p>
       </fieldset>
 
@@ -79,8 +83,8 @@
       </fieldset>
 
       <fieldset>
-        <legend>Produits utilisés aujourd'hui <span class="hint">Tout ce qui a touché ta peau ou tes mains.</span></legend>
-        <div class="chips" id="products"></div>
+        <legend>Produits utilisés aujourd'hui <span class="hint">Touche tout ce qui a été sur ta peau ou tes mains.</span></legend>
+        <div class="picks" id="products"></div>
         <div class="field" id="other-wrap" hidden>
           <label for="products_other">Autre produit</label>
           <input type="text" id="products_other" name="products_other" maxlength="60">
@@ -89,7 +93,13 @@
 
       <fieldset>
         <legend>Pollution visible</legend>
-        <div class="chips" id="pollution"></div>
+        <label class="clean-toggle"><input type="checkbox" id="clean"><span><span aria-hidden="true">😊</span> Eau propre, je n'ai rien vu</span></label>
+        <div class="picks" id="pollution"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Ton expérience <span class="hint">Note globale de ta session sur ce spot.</span></legend>
+        <div class="stars" id="stars"></div>
       </fieldset>
 
       <div class="field">

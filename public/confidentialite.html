@@ -21,6 +21,7 @@
       <nav class="site-nav" aria-label="Navigation principale">
         <ul>
           <li><a href="/">Accueil</a></li>
+          <li><a href="/spots">Spots</a></li>
           <li><a href="/log">Noter une session</a></li>
           <li><a href="/sessions">Mes sessions</a></li>
           <li><a href="/surfrider">Espace Surfrider</a></li>
@@ -46,6 +47,7 @@
         <li>Pas de compte, pas d'e-mail, pas de cookie publicitaire, aucun service tiers chargé dans ton navigateur.</li>
         <li>Ta position GPS reste sur ton téléphone : elle n'est jamais envoyée.</li>
         <li>Tes sessions sont liées à un identifiant aléatoire, pas à ton nom.</li>
+        <li>Le bilan santé est facultatif, demande un consentement séparé, et n'est affiché qu'en total, à partir de 3 surfeurs différents.</li>
         <li>Tu peux télécharger ou supprimer toutes tes sessions depuis « <a href="/sessions">Mes sessions</a> ».</li>
       </ul>
     </section>
@@ -61,10 +63,22 @@
         </thead>
         <tbody>
           <tr>
-            <td>Sessions que tu enregistres : spot, date, heures de début et de fin, nombre de baigneurs, de pratiquants et de bateaux, produits utilisés, pollution visible, remarque facultative.</td>
-            <td>Tenir ton carnet de sessions, et produire des statistiques sur l'exposition des surfeurs à la qualité de l'eau.</td>
+            <td>Sessions que tu enregistres : spot, date, heures de début et de fin, nombre de baigneurs, de pratiquants et de bateaux, produits utilisés, pollution visible, note de l'expérience (1 à 5 étoiles), remarque facultative.</td>
+            <td>Tenir ton carnet de sessions, produire des statistiques sur l'exposition des surfeurs à la qualité de l'eau, et afficher sur la fiche publique de chaque spot la note moyenne et les pollutions signalées (en totaux, sans aucune session individuelle).</td>
             <td>Ton consentement, donné en appuyant sur « Enregistrer la session ». Tu peux le retirer en supprimant tes sessions.</td>
             <td>3 ans après l'enregistrement, puis suppression automatique. Ou dès que tu les supprimes.</td>
+          </tr>
+          <tr>
+            <td>Bilan santé du lendemain (facultatif) : symptômes ressentis après une session (oreilles, ventre, peau, yeux, gorge, autre) ou « rien ». C'est une donnée de santé.</td>
+            <td>Prévenir les surfeurs : la fiche du spot indique combien de surfeurs ont signalé des symptômes, depuis combien de jours, et estime le délai de retour à la normale. Ces informations ne s'affichent qu'à partir de 3 surfeurs différents sur 30 jours, et ne sont jamais exportées individuellement.</td>
+            <td>Ton consentement explicite (article 9 du RGPD), donné en cochant une case dédiée, distincte de celle des sessions.</td>
+            <td>1 an, puis suppression automatique. Ou dès que tu supprimes tes sessions.</td>
+          </tr>
+          <tr>
+            <td>Spots ajoutés par les surfeurs : nom, commune, position du spot arrondie à environ 100 m ; liste des appareils qui l'ont confirmé.</td>
+            <td>Compléter la carte. Un spot devient public après la confirmation de 2 appareils différents ; la liste des confirmations évite les doublons.</td>
+            <td>Intérêt légitime à tenir une carte fiable. La position enregistrée est celle du spot, publique par nature, et non un historique de tes déplacements.</td>
+            <td>Le spot reste sur la carte. Si tu supprimes tes données, tes confirmations sont effacées et le spot n'est plus rattaché à ton appareil.</td>
           </tr>
           <tr>
             <td>Identifiant aléatoire de l'appareil, créé au premier enregistrement et gardé dans ton navigateur (stockage local).</td>
@@ -73,14 +87,14 @@
             <td>Jusqu'à ce que tu supprimes tes sessions ou les données de ton navigateur.</td>
           </tr>
           <tr>
-            <td>Pseudo, chrono en cours, dernier spot choisi, sessions en attente d'envoi.</td>
+            <td>Pseudo, spots favoris, réglage « mode démo », chrono en cours, dernier spot choisi, copie de la liste des spots, sessions en attente d'envoi.</td>
             <td>Faciliter la saisie et permettre l'enregistrement sans réseau.</td>
             <td>Strictement nécessaire au service que tu demandes. Ces données restent dans ton navigateur ; le pseudo n'est jamais envoyé.</td>
             <td>Jusqu'à ce que tu les effaces.</td>
           </tr>
           <tr>
-            <td>Position GPS, seulement si tu appuies sur « Trouver le spot le plus proche » et l'acceptes dans ton navigateur.</td>
-            <td>Proposer le spot le plus proche.</td>
+            <td>Position GPS, seulement quand tu cherches le spot le plus proche, te situes sur la carte, démarres ou enregistres une session, ou confirmes un spot, et si tu l'acceptes dans ton navigateur.</td>
+            <td>Proposer le spot le plus proche, trier les spots par distance, et vérifier que tu es à moins de 10 km du spot concerné.</td>
             <td>Ton action et l'autorisation demandée par ton navigateur.</td>
             <td>Aucune : calcul fait sur ton téléphone, rien n'est envoyé ni conservé.</td>
           </tr>
@@ -110,6 +124,7 @@
     <h2>Qui voit ces données ?</h2>
     <ul>
       <li>Toi, pour tes propres sessions.</li>
+      <li>Tous les visiteurs, pour les fiches publiques des spots : uniquement des totaux (note moyenne, nombre de signalements de pollution, nombre de surfeurs ayant signalé des symptômes à partir de 3), jamais une session ou un bilan individuel.</li>
       <li>Les personnes disposant de l'accès à l'espace Surfrider (l'équipe et, pour ce projet, le jury de la Nuit de l'Info). Elles voient des statistiques agrégées et peuvent exporter les sessions avec un code surfeur calculé à partir de l'identifiant, jamais l'identifiant lui-même ni le pseudo.</li>
       <li>Nos sous-traitants techniques :
         <ul>
