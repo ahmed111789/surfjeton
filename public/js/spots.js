@@ -3,9 +3,9 @@ import {
   KEYS, store, api, deviceId, el, showStatus, formatDate, formatKm,
   getSpots, favorites, getPosition, checkProximity, proximityMessage
 } from './app.js';
-import { renderDetective } from './detective.js';
+import { createMap, inBounds } from './map.js';
+import { LAYERS, loadWeather, renderHeat, createWind, gradientCss, sampler } from './layers.js';
 
-const NS = 'http://www.w3.org/2000/svg';
 const mapBox = document.getElementById('map');
 const card = document.getElementById('spot-card');
 const mapStatus = document.getElementById('map-status');
@@ -13,88 +13,84 @@ const mapStatus = document.getElementById('map-status');
 let spots = [];
 let here = null;
 let selected = null;
+let weather = null;
+let wind = null;
+let layer = 'none';
 
-// ---------- Carte (dessinée sur place, aucune tuile externe) ----------
+// ---------- Carte interactive ----------
 
-const BOUNDS = { north: 43.70, south: 43.34, west: -1.84, east: -1.38 };
-const SCALE = 1000;
-const KX = Math.cos((43.5 * Math.PI) / 180);
-const project = ({ lat, lng }) => ({ x: (lng - BOUNDS.west) * KX * SCALE, y: (BOUNDS.north - lat) * SCALE });
-const inBounds = ({ lat, lng }) => lat <= BOUNDS.north && lat >= BOUNDS.south && lng >= BOUNDS.west && lng <= BOUNDS.east;
-const WIDTH = (BOUNDS.east - BOUNDS.west) * KX * SCALE;
-const HEIGHT = (BOUNDS.north - BOUNDS.south) * SCALE;
-
-// Trait de côte simplifié, du nord (Landes) au sud (Hendaye).
-const COAST = [
-  [43.70, -1.432], [43.66, -1.445], [43.60, -1.468], [43.53, -1.518], [43.515, -1.529], [43.50, -1.540],
-  [43.488, -1.556], [43.482, -1.561], [43.476, -1.567], [43.46, -1.580], [43.445, -1.596], [43.43, -1.611],
-  [43.415, -1.634], [43.395, -1.660], [43.388, -1.690], [43.392, -1.718], [43.378, -1.760], [43.366, -1.789],
-  [43.355, -1.795], [43.34, -1.797]
-];
-const TOWNS = [
-  ['Hossegor', 43.665, -1.41], ['Bayonne', 43.492, -1.475], ['Anglet', 43.515, -1.50], ['Biarritz', 43.474, -1.535],
-  ['Bidart', 43.437, -1.565], ['Saint-Jean-de-Luz', 43.39, -1.62], ['Hendaye', 43.36, -1.755]
-];
-
-const svg = (tag, attrs = {}, text) => {
-  const node = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-  if (text != null) node.textContent = text;
-  return node;
-};
+const map = createMap(mapBox, { onSelect: (id) => select(id, true) });
 
 function drawMap() {
-  const map = svg('svg', { viewBox: `0 0 ${WIDTH.toFixed(0)} ${HEIGHT.toFixed(0)}`, class: 'map-svg', role: 'group', 'aria-label': 'Carte de la côte basque et des spots' });
-  const defs = svg('defs');
-  const grad = svg('linearGradient', { id: 'sea', x1: '0', y1: '0', x2: '1', y2: '0' });
-  grad.append(svg('stop', { offset: '0', 'stop-color': '#0a4f6e' }), svg('stop', { offset: '1', 'stop-color': '#1aa3b8' }));
-  defs.append(grad);
-  map.append(defs, svg('rect', { width: WIDTH, height: HEIGHT, fill: 'url(#sea)' }));
-
-  // Houle animée au large.
-  for (let i = 0; i < 7; i++) {
-    const y = 30 + i * 52;
-    map.append(svg('path', { class: `swell s${i % 3}`, d: `M-40 ${y} q 20 -8 40 0 t 40 0 t 40 0 t 40 0 t 40 0`, fill: 'none' }));
-  }
-
-  const pts = COAST.map(([lat, lng]) => project({ lat, lng }));
-  const land = [...pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`), `${WIDTH},${HEIGHT}`, `${WIDTH},0`].join(' ');
-  map.append(
-    svg('polygon', { points: land, class: 'land' }),
-    svg('polyline', { points: pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '), class: 'beach' })
-  );
-  for (const [name, lat, lng] of TOWNS) {
-    const p = project({ lat, lng });
-    map.append(svg('text', { x: p.x, y: p.y, class: 'town' }, name));
-  }
-
-  const markers = svg('g', { class: 'markers' });
-  for (const s of spots.filter(inBounds)) {
-    const p = project(s);
-    const g = svg('g', {
-      class: `marker ${s.status?.level || 'unknown'}${s.public ? '' : ' pending'}${selected === s.id ? ' selected' : ''}`,
-      transform: `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`,
-      tabindex: '0', role: 'button',
-      'aria-label': `${s.name}, ${s.town} : ${s.status?.label || 'pas de données'}${favorites.has(s.id) ? ', favori' : ''}`
-    });
-    g.append(svg('circle', { r: 16, class: 'halo' }), svg('circle', { r: 9, class: 'pin' }));
-    if (favorites.has(s.id)) g.append(svg('text', { class: 'fav-star', x: 9, y: -8 }, '★'));
-    if (selected === s.id) g.append(svg('text', { class: 'pin-label', x: -14, y: 4, 'text-anchor': 'end' }, s.name));
-    const open = () => select(s.id, true);
-    g.addEventListener('click', open);
-    g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
-    markers.append(g);
-  }
-  // Position de l'utilisateur sous les spots, pour ne jamais les masquer.
-  if (here && inBounds(here)) {
-    const p = project(here);
-    map.append(svg('circle', { cx: p.x, cy: p.y, r: 14, class: 'me-pulse' }), svg('circle', { cx: p.x, cy: p.y, r: 6, class: 'me' }));
-  }
-  map.append(markers);
-  mapBox.replaceChildren(map);
+  map.setSpots(spots, { selected, isFav: favorites.has, here });
 }
 
+document.getElementById('zoom-in').addEventListener('click', () => map.zoomIn());
+document.getElementById('zoom-out').addEventListener('click', () => map.zoomOut());
+document.getElementById('zoom-reset').addEventListener('click', () => map.reset());
+mapBox.addEventListener('keydown', (e) => {
+  const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (e.target.closest('.marker') && (e.key === 'Enter' || e.key === ' ')) return;
+  if (moves[e.key]) { e.preventDefault(); map.pan(...moves[e.key]); }
+  if (e.key === '+' || e.key === '=') map.zoomIn();
+  if (e.key === '-') map.zoomOut();
+});
+
+// ---------- Calques météo (chargés seulement si on en active un) ----------
+
+const legend = document.getElementById('layer-legend');
+const weatherSource = document.getElementById('weather-source');
+
+async function setLayer(name) {
+  layer = name;
+  if (wind) { wind.destroy(); wind = null; }
+  legend.hidden = true;
+  if (name === 'none') {
+    await renderHeat(map, null, 'none');
+    return;
+  }
+  try {
+    weather = weather || await loadWeather();
+  } catch {
+    weatherSource.textContent = 'Météo indisponible pour le moment.';
+    return;
+  }
+  const info = LAYERS[name];
+  await renderHeat(map, weather, name);
+  if (name === 'wind') wind = createWind(map, weather);
+  const bar = legend.querySelector('.legend-bar');
+  bar.style.background = gradientCss(info.colors);
+  legend.querySelector('.legend-min').textContent = `${info.min} ${info.unit}`;
+  legend.querySelector('.legend-max').textContent = `${info.max} ${info.unit}`;
+  legend.querySelector('.legend-title').textContent = info.label;
+  legend.hidden = false;
+  const time = new Date(weather.updated).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  weatherSource.textContent = weather.source === 'simulation'
+    ? 'Données météo simulées (mode hors ligne de développement).'
+    : `Source : Open-Meteo, mis à jour à ${time}.`;
+  if (selected) renderAll();
+}
+
+document.getElementById('layers').addEventListener('change', (e) => setLayer(e.target.value));
+
 // ---------- Fiche du spot ----------
+
+function weatherLine(s) {
+  if (!weather) return null;
+  const at = (key) => sampler(weather.points, key)(s.lat, s.lng);
+  const fmt = (v, d = 0) => (v == null ? '–' : v.toFixed(d).replace('.', ','));
+  const rain = at('rain48');
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+  const near = weather.points.reduce((a, b) => (Math.hypot(a.lat - s.lat, a.lng - s.lng) < Math.hypot(b.lat - s.lat, b.lng - s.lng) ? a : b));
+  return el('div', { class: 'weather-line' },
+    el('span', {}, `🌡️ ${fmt(at('t'))} °C`),
+    el('span', {}, `💨 ${fmt(at('ws'))} km/h ${near.wd != null ? dirs[Math.round(near.wd / 45) % 8] : ''}`),
+    el('span', {}, `🌊 ${fmt(at('wave'), 1)} m`),
+    el('span', {}, `💧 eau ${fmt(at('sst'))} °C`),
+    el('span', {}, `🌧️ ${fmt(rain)} mm en 48 h`),
+    rain > 10 ? el('p', { class: 'rain-warning' }, 'Fortes pluies récentes : les rejets d’eaux usées et le ruissellement augmentent le risque de pollution bactérienne.') : null);
+}
+
 
 const ago = (days) => (days <= 0 ? "aujourd'hui" : days === 1 ? 'hier' : `il y a ${days} jours`);
 const dist = (s) => (here ? distanceKm(here, s) : null);
@@ -168,7 +164,7 @@ function renderCard(s) {
   }
 
   const ddBox = el('section', { class: 'dd-box', 'aria-label': 'Vérification du temps passé dans l’eau' }, el('p', { class: 'hint' }, 'Calcul en cours…'));
-  renderDetective(ddBox, s);
+  import('./detective.js').then(({ renderDetective }) => renderDetective(ddBox, s)); // chargé seulement à l'ouverture d'une fiche
   card.replaceChildren(...[
     el('div', { class: 'spot-head' },
       el('div', {}, el('h2', {}, s.name), el('p', { class: 'hint' }, `${s.town}${d != null ? ` · à ${formatKm(d)}` : ''}`)),
@@ -182,6 +178,7 @@ function renderCard(s) {
           : el('p', { class: 'hint' }, 'Pas encore de note.'),
         el('p', { class: 'hint' }, `${s.sessions30} session${s.sessions30 > 1 ? 's' : ''} ces 30 derniers jours${s.lastSession ? `, la dernière ${ago(Math.round((Date.now() - Date.parse(`${s.lastSession}T12:00:00`)) / 86400000))}` : ''}.`)),
       el('div', {}, el('h3', {}, 'Pollution signalée'), pollution)),
+    weatherLine(s),
     el('h3', {}, 'Santé'),
     healthBlock(s.health),
     ddBox,
@@ -228,6 +225,8 @@ function renderAll() {
 async function load() {
   spots = await getSpots();
   renderAll();
+  const s = spots.find((x) => x.id === selected);
+  if (s && inBounds(s) && map.zoom() < 2) map.focusOn(s, 2.5);
 }
 
 // ---------- Position, ajout de spot, réglages ----------

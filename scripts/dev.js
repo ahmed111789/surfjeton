@@ -16,6 +16,7 @@ const pg = new PGlite(process.env.PGLITE_DIR);
 globalThis.__surfjetonLocalDb = { query: async (text, params) => (await pg.query(text, params)).rows };
 process.env.SURFRIDER_PASSWORD ??= 'surfrider';
 process.env.SESSION_SECRET ??= 'dev-secret';
+process.env.WEATHER_DEMO ??= '1';
 
 const config = JSON.parse(await readFile(path.join(root, 'vercel.json'), 'utf8'));
 const globalHeaders = config.headers.find((h) => h.source === '/(.*)').headers;
@@ -29,7 +30,11 @@ const MIME = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
-  '.txt': 'text/plain; charset=utf-8'
+  '.txt': 'text/plain; charset=utf-8',
+  '.webm': 'video/webm',
+  '.mp4': 'video/mp4',
+  '.mov': 'video/quicktime',
+  '.jpg': 'image/jpeg'
 };
 
 async function isFile(p) {
@@ -67,6 +72,15 @@ const server = http.createServer(async (req, res) => {
       console.error(err);
       res.statusCode = 500;
       return res.end('{"error":"Erreur serveur"}');
+    }
+  }
+
+  // Clips enregistrés en local (en production : Vercel Blob).
+  if (url.pathname.startsWith('/media/')) {
+    const media = path.join(root, '.data/media', path.basename(url.pathname));
+    if (await isFile(media)) {
+      res.setHeader('Content-Type', MIME[path.extname(media)] || 'application/octet-stream');
+      return res.end(await readFile(media));
     }
   }
 
