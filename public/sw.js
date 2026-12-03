@@ -2,7 +2,7 @@
 // Les pages passent par le réseau d'abord ; les fichiers statiques par le cache.
 // L'API n'est jamais mise en cache.
 
-const CACHE = 'surfjeton-v3';
+const CACHE = 'surfjeton-v4';
 const CORE = [
   '/', '/log', '/sessions', '/404',
   '/css/style.css',

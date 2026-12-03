@@ -173,3 +173,47 @@ filters.addEventListener('submit', (e) => {
 fillTowns();
 fillSpots();
 getSpots().then((list) => { allSpots = list; load(); });
+
+// ---------- Modération SurfTok ----------
+
+const modStatus = document.getElementById('mod-status');
+
+async function loadModeration() {
+  try {
+    const data = await api('/api/surfrider/moderation', { device: null });
+    document.getElementById('influencers').textContent = data.influencers.length
+      ? `Influenceurs : ${data.influencers.map((p) => `@${p}`).join(', ')}`
+      : 'Aucun influenceur pour l’instant.';
+    const list = document.getElementById('reported');
+    if (!data.reported.length) return list.replaceChildren(el('li', { class: 'hint' }, 'Aucun clip signalé.'));
+    list.replaceChildren(...data.reported.map((c) => {
+      const act = (action, label, cls) => {
+        const b = el('button', { type: 'button', class: `btn small ${cls}` }, label);
+        b.addEventListener('click', async () => {
+          await api('/api/surfrider/moderation', { method: 'POST', body: { action, clip_id: c.id }, device: null });
+          loadModeration();
+        });
+        return b;
+      };
+      return el('li', {},
+        el('a', { href: c.video_url, target: '_blank', rel: 'noopener' }, `@${c.pseudo}`),
+        el('span', { class: 'who' }, ` ${c.caption || '(sans légende)'} · ${c.reports} signalement(s) : ${[...new Set(c.reasons)].join(', ')}${c.hidden ? ' · masqué' : ''}`),
+        act('restore', 'Rétablir', 'secondary'), act('delete', 'Supprimer', 'danger'));
+    }));
+  } catch { /* non connecté */ }
+}
+
+document.getElementById('influencer-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const value = e.submitter?.dataset.value === 'true';
+  try {
+    await api('/api/surfrider/moderation', { method: 'POST', body: { action: 'influencer', pseudo: document.getElementById('inf-pseudo').value, value }, device: null });
+    showStatus(modStatus, value ? 'Badge donné.' : 'Badge retiré.', 'ok');
+    loadModeration();
+  } catch (err) {
+    showStatus(modStatus, err.message, 'error');
+  }
+});
+
+const observer = new MutationObserver(() => { if (!dashboard.hidden) loadModeration(); });
+observer.observe(dashboard, { attributes: true, attributeFilter: ['hidden'] });

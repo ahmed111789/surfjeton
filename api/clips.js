@@ -33,7 +33,10 @@ async function feed(req, me) {
   let where = `NOT c.hidden AND ${visible}`;
   if (tab === 'friends') where += ` AND (c.user_id = $1 OR ${friendsSql})`;
   const values = [userId];
-  if (only && isUuid(only)) {
+  if (params.get('mine') === '1') {
+    if (!userId) throw fail('Connecte-toi pour voir tes clips.', 401);
+    where = 'c.user_id = $1';
+  } else if (only && isUuid(only)) {
     values.push(only);
     where = `c.id = $2 AND NOT c.hidden AND ${visible}`;
   }
@@ -41,7 +44,7 @@ async function feed(req, me) {
   // Les clips d'influenceurs remontent dans « Pour toi ».
   const rows = await query(
     `SELECT c.id, c.spot_id, c.caption, c.visibility, c.video_url, c.poster_url, c.duration_s, c.created_at,
-            u.pseudo, u.influencer, c.user_id = $1 AS mine,
+            u.pseudo, u.influencer, c.user_id = $1 AS mine, c.hidden,
             (SELECT COUNT(*)::int FROM clip_likes l WHERE l.clip_id = c.id) AS likes,
             EXISTS (SELECT 1 FROM clip_likes l WHERE l.clip_id = c.id AND l.user_id = $1) AS liked
      FROM clips c JOIN users u ON u.id = c.user_id

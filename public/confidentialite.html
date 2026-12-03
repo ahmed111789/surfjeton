@@ -23,8 +23,9 @@
           <li><a href="/">Accueil</a></li>
           <li><a href="/spots">Spots</a></li>
           <li><a href="/log">Noter une session</a></li>
+          <li><a href="/surftok">SurfTok</a></li>
           <li><a href="/sessions">Mes sessions</a></li>
-          <li><a href="/surfrider">Espace Surfrider</a></li>
+          <li><a href="/compte">Compte</a></li>
         </ul>
       </nav>
     </div>
@@ -44,7 +45,7 @@
     <section class="card sand" aria-labelledby="short-title">
       <h2 id="short-title">En bref</h2>
       <ul class="reasons">
-        <li>Pas de compte, pas d'e-mail, pas de cookie publicitaire, aucun service tiers chargé dans ton navigateur.</li>
+        <li>Compte facultatif, sans e-mail. Pas de cookie publicitaire. Le seul service tiers chargé dans ton navigateur est le stockage des vidéos SurfTok (Vercel Blob).</li>
         <li>Ta position GPS reste sur ton téléphone : elle n'est jamais envoyée.</li>
         <li>Tes sessions sont liées à un identifiant aléatoire, pas à ton nom.</li>
         <li>Le bilan santé est facultatif, demande un consentement séparé, et n'est affiché qu'en total, à partir de 3 surfeurs différents.</li>
@@ -81,13 +82,31 @@
             <td>Le spot reste sur la carte. Si tu supprimes tes données, tes confirmations sont effacées et le spot n'est plus rattaché à ton appareil.</td>
           </tr>
           <tr>
+            <td>Compte (facultatif) : pseudo, mot de passe (stocké uniquement sous forme d'empreinte chiffrée scrypt, jamais en clair), bio, badge influenceur, date de création, case « 15 ans ou plus ». Aucun e-mail.</td>
+            <td>Publier sur SurfTok, retrouver tes surfriends, rattacher tes sessions à ton compte.</td>
+            <td>Exécution du service que tu demandes en créant un compte.</td>
+            <td>Jusqu'à la suppression du compte, possible à tout moment depuis « Compte ».</td>
+          </tr>
+          <tr>
+            <td>Clips SurfTok : vidéo et son (ton image, ta voix, celles des personnes filmées), vignette, légende, spot, visibilité ; j'aime ; demandes et liens de surfriends ; signalements et leur motif.</td>
+            <td>Partager tes sessions avec tout le monde ou seulement tes surfriends ; modérer les contenus signalés.</td>
+            <td>Ton consentement, donné en publiant. Tu peux supprimer chaque clip ou tout ton compte.</td>
+            <td>Jusqu'à ce que tu supprimes le clip ou ton compte. Un clip signalé par 3 personnes est masqué en attendant la modération.</td>
+          </tr>
+          <tr>
+            <td>Cookie de connexion « sj_user ».</td>
+            <td>Te garder connecté.</td>
+            <td>Strictement nécessaire à l'authentification.</td>
+            <td>30 jours, ou jusqu'à la déconnexion.</td>
+          </tr>
+          <tr>
             <td>Identifiant aléatoire de l'appareil, créé au premier enregistrement et gardé dans ton navigateur (stockage local).</td>
             <td>Retrouver tes sessions sans compte.</td>
             <td>Strictement nécessaire au service que tu demandes : pas de consentement requis pour ce stockage.</td>
             <td>Jusqu'à ce que tu supprimes tes sessions ou les données de ton navigateur.</td>
           </tr>
           <tr>
-            <td>Pseudo, spots favoris, réglage « mode démo », chrono en cours, dernier spot choisi, copie de la liste des spots, sessions en attente d'envoi.</td>
+            <td>Pseudo du carnet, spots favoris, cache météo de la session (sessionStorage), réglage « mode démo », chrono en cours, dernier spot choisi, copie de la liste des spots, sessions en attente d'envoi.</td>
             <td>Faciliter la saisie et permettre l'enregistrement sans réseau.</td>
             <td>Strictement nécessaire au service que tu demandes. Ces données restent dans ton navigateur ; le pseudo n'est jamais envoyé.</td>
             <td>Jusqu'à ce que tu les effaces.</td>
@@ -130,10 +149,17 @@
         <ul>
           <li>Vercel Inc. (hébergement), États-Unis ; fonctions exécutées à Paris. Transfert encadré par le Data Privacy Framework UE–États-Unis, auquel Vercel est certifié.</li>
           <li>Neon Inc. (base de données), États-Unis ; données stockées à Francfort (Allemagne). Neon s'appuie sur le Data Privacy Framework UE–États-Unis.</li>
+          <li>Vercel Blob (stockage des clips et vignettes), service de Vercel Inc. : les vidéos sont servies depuis un domaine vercel-storage.com.</li>
         </ul>
       </li>
     </ul>
     <p>Aucune donnée n'est vendue, ni utilisée pour de la publicité.</p>
+
+    <h2>Météo</h2>
+    <p>Les calques météo de la carte viennent d'Open-Meteo. C'est notre serveur qui les demande, pour une grille de points fixes sur la côte : ni ta position ni ton adresse IP ne sont transmises à Open-Meteo.</p>
+
+    <h2>SurfTok et contenus publiés</h2>
+    <p>Ne filme que des personnes d'accord pour apparaître, et jamais de mineurs sans l'accord de leurs parents. Le compte est réservé aux personnes de 15 ans ou plus. Les clips « surfriends » ne sont visibles que par toi et tes surfriends. Chaque clip peut être signalé ; l'équipe peut le supprimer.</p>
 
     <h2>Partage sur les réseaux sociaux</h2>
     <p>Les boutons « Facebook » et « LinkedIn » sont de simples liens : rien n'est chargé depuis ces réseaux tant que tu ne cliques pas. Si tu cliques, tu quittes SurfJeton et la politique du réseau choisi s'applique.</p>
@@ -156,6 +182,8 @@
         <li><a href="/mentions-legales">Mentions légales</a></li>
         <li><a href="/confidentialite">Confidentialité</a></li>
         <li><a href="/statistiques">Statistiques de visite</a></li>
+        <li><a href="/optimisations">Optimisations</a></li>
+        <li><a href="/surfrider">Espace Surfrider</a></li>
       </ul>
       <p>Partager SurfJeton :
         <a data-share="facebook" href="https://www.facebook.com/sharer/sharer.php" target="_blank" rel="noopener noreferrer">Facebook<span class="visually-hidden"> (nouvel onglet)</span></a> ·

@@ -16,7 +16,7 @@
         },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Permissions-Policy", "value": "geolocation=(self), camera=(), microphone=(), interest-cohort=()" }
+        { "key": "Permissions-Policy", "value": "geolocation=(self), camera=(self), microphone=(self), interest-cohort=()" }
       ]
     },
     {

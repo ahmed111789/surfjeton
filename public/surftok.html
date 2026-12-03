@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SurfTok · SurfJeton</title>
+  <meta name="description" content="Les clips de surf des surfeurs, et l’état de l’eau sur chaque spot.">
+  <meta name="theme-color" content="#0b3d5c">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon-32.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/surftok.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="ocean compact">
+    <div class="bar">
+      <a class="logo" href="/"><img src="/img/chip.svg" alt="" width="40" height="40">Surf<span>Jeton</span></a>
+      <nav class="site-nav" aria-label="Navigation principale">
+        <ul>
+          <li><a href="/">Accueil</a></li>
+          <li><a href="/spots">Spots</a></li>
+          <li><a href="/log">Noter une session</a></li>
+          <li><a href="/surftok">SurfTok</a></li>
+          <li><a href="/sessions">Mes sessions</a></li>
+          <li><a href="/compte">Compte</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="waves" aria-hidden="true">
+      <svg class="wave w1" viewBox="0 0 2400 140" preserveAspectRatio="none"><path d="M0 60 Q150 26 300 60 T600 60 T900 60 T1200 60 T1500 60 T1800 60 T2100 60 T2400 60 V140 H0Z"/></svg>
+      <svg class="wave w2" viewBox="0 0 2400 140" preserveAspectRatio="none"><path d="M0 78 Q100 52 200 78 T400 78 T600 78 T800 78 T1000 78 T1200 78 T1400 78 T1600 78 T1800 78 T2000 78 T2200 78 T2400 78 V140 H0Z"/></svg>
+      <svg class="surfer" viewBox="0 0 64 64"><g class="rider"><ellipse cx="32" cy="52" rx="24" ry="4.5" fill="#ff7a59" transform="rotate(-8 32 52)"/><circle cx="34" cy="17" r="5" fill="#0b2a3c"/><path d="M33 23 L30 37 L22 48 M30 37 L40 47 M32 27 L22 24 M32 27 L44 30" stroke="#0b2a3c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g></svg>
+      <svg class="wave w3" viewBox="0 0 2400 140" preserveAspectRatio="none"><path d="M0 96 Q75 80 150 96 T300 96 T450 96 T600 96 T750 96 T900 96 T1050 96 T1200 96 T1350 96 T1500 96 T1650 96 T1800 96 T1950 96 T2100 96 T2250 96 T2400 96 V140 H0Z"/></svg>
+    </div>
+  </header>
+  <main id="contenu" class="surftok">
+    <h1 class="visually-hidden">SurfTok</h1>
+    <div class="tok-bar">
+      <div class="tok-tabs" role="tablist" aria-label="Fil de clips">
+        <button type="button" role="tab" id="tab-foryou" aria-selected="true" data-tab="foryou">Pour toi</button>
+        <button type="button" role="tab" id="tab-friends" aria-selected="false" data-tab="friends">Surfriends</button>
+      </div>
+      <button type="button" class="btn small" id="open-recorder">＋ Filmer</button>
+    </div>
+    <div class="feed" id="feed" role="feed" aria-busy="true" aria-label="Clips de surf"></div>
+
+    <section class="recorder" id="recorder" hidden aria-labelledby="rec-title">
+      <div class="rec-inner">
+        <div class="rec-head">
+          <h2 id="rec-title">Nouveau clip</h2>
+          <button type="button" class="rec-close" id="rec-close" aria-label="Fermer">✕</button>
+        </div>
+        <div class="rec-stage">
+          <video id="rec-video" playsinline muted></video>
+          <span class="rec-timer" id="rec-timer" hidden>15</span>
+        </div>
+        <div class="rec-controls" id="rec-capture">
+          <button type="button" class="rec-shoot" id="rec-shoot" aria-label="Démarrer l’enregistrement"><span></span></button>
+          <button type="button" class="btn secondary small" id="rec-flip">Retourner la caméra</button>
+          <label class="btn secondary small file-pick">Choisir une vidéo<input type="file" id="rec-file" accept="video/mp4,video/webm,video/quicktime"></label>
+        </div>
+        <form class="rec-form" id="rec-form" hidden>
+          <div class="field">
+            <label for="rec-caption">Légende</label>
+            <input type="text" id="rec-caption" maxlength="150" placeholder="Session du soir, glassy !">
+          </div>
+          <div class="field">
+            <label for="rec-spot">Spot</label>
+            <select id="rec-spot"></select>
+          </div>
+          <fieldset>
+            <legend>Qui peut voir ce clip ?</legend>
+            <label class="switch"><input type="radio" name="visibility" value="public" checked><span>Tout le monde</span></label>
+            <label class="switch"><input type="radio" name="visibility" value="friends"><span>Mes surfriends seulement</span></label>
+          </fieldset>
+          <p class="hint">Ne filme que des personnes d'accord pour apparaître, et jamais de mineurs sans l'accord de leurs parents.</p>
+          <div class="actions">
+            <button type="submit" class="btn" id="rec-publish">Publier</button>
+            <button type="button" class="btn secondary" id="rec-retry">Recommencer</button>
+          </div>
+        </form>
+        <div class="status" id="rec-status" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <ul>
+        <li><a href="/mentions-legales">Mentions légales</a></li>
+        <li><a href="/confidentialite">Confidentialité</a></li>
+        <li><a href="/statistiques">Statistiques de visite</a></li>
+        <li><a href="/optimisations">Optimisations</a></li>
+        <li><a href="/surfrider">Espace Surfrider</a></li>
+      </ul>
+      <p>Partager SurfJeton :
+        <a data-share="facebook" href="https://www.facebook.com/sharer/sharer.php" target="_blank" rel="noopener noreferrer">Facebook<span class="visually-hidden"> (nouvel onglet)</span></a> ·
+        <a data-share="linkedin" href="https://www.linkedin.com/sharing/share-offsite/" target="_blank" rel="noopener noreferrer">LinkedIn<span class="visually-hidden"> (nouvel onglet)</span></a>
+      </p>
+      <p>Projet étudiant réalisé pendant la Nuit de l'Info 2026. SurfJeton n'est pas un service officiel de Surfrider Foundation Europe.</p>
+    </div>
+  </footer>
+</body>
+</html>

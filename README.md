@@ -10,6 +10,9 @@ Le surfeur note sa session en quelques secondes (spot, horaires, fréquentation,
 | --- | --- |
 | `/` | Accueil |
 | `/spots` | Carte des spots, fiche publique (note, pollution, symptômes, délai de retour à la normale), favoris |
+| `/surftok` | Fil vertical de clips, caméra, j'aime, partage, signalement |
+| `/compte` | Compte (pseudo + mot de passe), surfriends, mes clips |
+| `/optimisations` | Techniques et mesures mémoire (défi « Prends tes ailes ! ») |
 | `/log` | Noter une session (fonctionne hors ligne) |
 | `/sessions` | Carnet personnel, export JSON, suppression |
 | `/surfrider` | Tableau de bord Surfrider (mot de passe) |
@@ -39,4 +42,5 @@ Pour remplir la base de production avec les mêmes données fictives : `DATABASE
 | --- | --- |
 | `DATABASE_URL` | Chaîne de connexion Postgres |
 | `SURFRIDER_PASSWORD` | Mot de passe de l'espace Surfrider |
-| `SESSION_SECRET` | Clé de signature du cookie de connexion |
+| `SESSION_SECRET` | Clé de signature des cookies de connexion |
+| `BLOB_READ_WRITE_TOKEN` | Stockage des clips (Vercel Blob) |

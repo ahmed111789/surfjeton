@@ -68,7 +68,7 @@ export const COUNTERS = [
 
 // Pages comptées par la mesure d'audience maison.
 export const TRACKED_PAGES = [
-  '/', '/log', '/spots', '/sessions', '/surfrider',
+  '/', '/log', '/spots', '/surftok', '/compte', '/optimisations', '/sessions', '/surfrider',
   '/mentions-legales', '/confidentialite', '/statistiques', '/404'
 ];
 

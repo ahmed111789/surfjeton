@@ -4,7 +4,6 @@ import {
   getSpots, favorites, getPosition, checkProximity, proximityMessage
 } from './app.js';
 import { createMap, inBounds } from './map.js';
-import { LAYERS, loadWeather, renderHeat, createWind, gradientCss, sampler } from './layers.js';
 
 const mapBox = document.getElementById('map');
 const card = document.getElementById('spot-card');
@@ -16,6 +15,7 @@ let selected = null;
 let weather = null;
 let wind = null;
 let layer = 'none';
+let L = null; // module des calques, chargé seulement au premier calque activé
 
 // ---------- Carte interactive ----------
 
@@ -46,20 +46,21 @@ async function setLayer(name) {
   if (wind) { wind.destroy(); wind = null; }
   legend.hidden = true;
   if (name === 'none') {
-    await renderHeat(map, null, 'none');
+    if (L) await L.renderHeat(map, null, 'none');
     return;
   }
   try {
-    weather = weather || await loadWeather();
+    L = L || await import('./layers.js');
+    weather = weather || await L.loadWeather();
   } catch {
     weatherSource.textContent = 'Météo indisponible pour le moment.';
     return;
   }
-  const info = LAYERS[name];
-  await renderHeat(map, weather, name);
-  if (name === 'wind') wind = createWind(map, weather);
+  const info = L.LAYERS[name];
+  await L.renderHeat(map, weather, name);
+  if (name === 'wind') wind = L.createWind(map, weather);
   const bar = legend.querySelector('.legend-bar');
-  bar.style.background = gradientCss(info.colors);
+  bar.style.background = L.gradientCss(info.colors);
   legend.querySelector('.legend-min').textContent = `${info.min} ${info.unit}`;
   legend.querySelector('.legend-max').textContent = `${info.max} ${info.unit}`;
   legend.querySelector('.legend-title').textContent = info.label;
@@ -76,8 +77,8 @@ document.getElementById('layers').addEventListener('change', (e) => setLayer(e.t
 // ---------- Fiche du spot ----------
 
 function weatherLine(s) {
-  if (!weather) return null;
-  const at = (key) => sampler(weather.points, key)(s.lat, s.lng);
+  if (!weather || !L) return null;
+  const at = (key) => L.sampler(weather.points, key)(s.lat, s.lng);
   const fmt = (v, d = 0) => (v == null ? '–' : v.toFixed(d).replace('.', ','));
   const rain = at('rain48');
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
