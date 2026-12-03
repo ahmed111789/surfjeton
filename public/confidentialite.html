@@ -152,8 +152,7 @@
       <li>Nos sous-traitants techniques :
         <ul>
           <li>Vercel Inc. (hébergement), États-Unis ; fonctions exécutées à Paris. Transfert encadré par le Data Privacy Framework UE–États-Unis, auquel Vercel est certifié.</li>
-          <li>Neon Inc. (base de données), États-Unis ; données stockées à Francfort (Allemagne). Neon s'appuie sur le Data Privacy Framework UE–États-Unis.</li>
-          <li>Vercel Blob (stockage des clips et vignettes), service de Vercel Inc. : les vidéos sont servies depuis un domaine vercel-storage.com.</li>
+          <li>Vercel Blob, service de Vercel Inc., région de Paris (France) : stockage des clips et vignettes (servis depuis un domaine vercel-storage.com) et de la sauvegarde de la base de données, chiffrée en AES-256-GCM avec une clé que seul notre serveur détient.</li>
         </ul>
       </li>
     </ul>
@@ -177,7 +176,7 @@
     <p>Tu peux aussi adresser une réclamation à la CNIL (cnil.fr).</p>
 
     <h2>Sécurité</h2>
-    <p>Le site est servi en HTTPS. Une politique de sécurité du contenu interdit le chargement de toute ressource externe. L'espace Surfrider est protégé par mot de passe.</p>
+    <p>Le site est servi en HTTPS. La sauvegarde de la base de données est chiffrée (AES-256-GCM) : sans la clé de notre serveur, elle est illisible et toute modification est détectée. Une politique de sécurité du contenu interdit le chargement de toute ressource externe. L'espace Surfrider est protégé par mot de passe.</p>
   </main>
 
   <footer class="site-footer">

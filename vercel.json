@@ -45,5 +45,11 @@
       "source": "/api/:path*",
       "destination": "/api/router?route=:path*"
     }
-  ]
+  ],
+  "functions": {
+    "api/router.js": {
+      "includeFiles": "{node_modules/@electric-sql/pglite/dist/**,scripts/seed.js}",
+      "maxDuration": 30
+    }
+  }
 }

@@ -23,7 +23,7 @@ Le surfeur note sa session en quelques secondes (spot, horaires, fréquentation,
 
 - HTML, CSS et JavaScript sans framework, installable en PWA.
 - Une seule fonction Node.js (`api/router.js`, région Paris) qui sert toutes les routes de `routes/`.
-- PostgreSQL (Neon, région Francfort). En local : PGlite en mémoire.
+- PostgreSQL : Neon si `DATABASE_URL` est défini ; sinon PGlite (PostgreSQL embarqué) dont la sauvegarde est chiffrée en AES-256-GCM dans Vercel Blob (Paris). En local : PGlite en mémoire.
 - Aucune ressource externe : police, images et scripts sont servis par le site (CSP `default-src 'self'`).
 
 ## Lancer en local
@@ -43,4 +43,5 @@ Pour remplir la base de production avec les mêmes données fictives : `DATABASE
 | `DATABASE_URL` | Chaîne de connexion Postgres |
 | `SURFRIDER_PASSWORD` | Mot de passe de l'espace Surfrider |
 | `SESSION_SECRET` | Clé de signature des cookies de connexion |
-| `BLOB_READ_WRITE_TOKEN` | Stockage des clips (Vercel Blob) |
+| `BLOB_READ_WRITE_TOKEN` | Stockage des clips et de la sauvegarde chiffrée de la base (Vercel Blob) |
+| `DEMO_SEED` | `1` pour charger les données de démonstration fictives dans une base vide |
