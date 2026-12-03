@@ -11,8 +11,8 @@ const exportLink = document.getElementById('export');
 const dashStatus = document.getElementById('dash-status');
 
 const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
-const SEASON = '#145b85';
-const OFF_SEASON = '#b93a0b';
+const SEASON = '#0b7285';
+const OFF_SEASON = '#c2410c';
 
 // ---------- Filtres ----------
 

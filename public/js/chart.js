@@ -26,13 +26,13 @@ export function barChart(bars, { title, desc }) {
 
   const svg = svgEl('svg', {
     class: 'chart', viewBox: `0 0 ${width} ${height}`, role: 'img',
-    'aria-labelledby': `${id}-t ${id}-d`, 'shape-rendering': 'crispEdges'
+    'aria-labelledby': `${id}-t ${id}-d`, 
   });
   svg.append(svgEl('title', { id: `${id}-t` }, title), svgEl('desc', { id: `${id}-d` }, desc));
 
   const axis = { fill: '#475a66', 'font-size': '10', 'font-family': 'system-ui, sans-serif' };
   svg.append(
-    svgEl('line', { x1: left - 4, x2: width, y1: top + plotH, y2: top + plotH, stroke: '#0f2430', 'stroke-width': 2 }),
+    svgEl('line', { x1: left - 4, x2: width, y1: top + plotH, y2: top + plotH, stroke: '#cfe3ea', 'stroke-width': 2 }),
     svgEl('text', { ...axis, x: left - 8, y: top + 8, 'text-anchor': 'end' }, String(max)),
     svgEl('text', { ...axis, x: left - 8, y: top + plotH, 'text-anchor': 'end' }, '0')
   );
@@ -43,7 +43,7 @@ export function barChart(bars, { title, desc }) {
     if (h > 0) {
       svg.append(svgEl('rect', {
         x, y: top + plotH - h, width: barW, height: h,
-        fill: b.color || '#145b85', stroke: '#0f2430', 'stroke-width': 2
+        fill: b.color || '#0b7285', rx: 4
       }));
     }
     svg.append(svgEl('text', { ...axis, x: x + barW / 2, y: top + plotH + 14, 'text-anchor': 'middle' }, b.label));

@@ -9,15 +9,15 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/favicon-32.png" type="image/png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <link rel="preload" href="/fonts/press-start-2p.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/style.css">
   <script type="module" src="/js/sessions.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
-  <header class="site-header">
-    <div class="inner">
-      <a class="logo" href="/"><img src="/img/chip.svg" alt="" width="28" height="28">Surf<span>Jeton</span></a>
+  <header class="ocean">
+    <div class="bar">
+      <a class="logo" href="/"><img src="/img/chip.svg" alt="" width="40" height="40">Surf<span>Jeton</span></a>
       <nav class="site-nav" aria-label="Navigation principale">
         <ul>
           <li><a href="/">Accueil</a></li>
@@ -27,11 +27,18 @@
         </ul>
       </nav>
     </div>
-  </header>
-  <div class="wave" aria-hidden="true"></div>
-  <main id="contenu">
-    <h1>Mes sessions</h1>
+    <div class="hero">
+      <h1>Mes sessions</h1>
     <p class="lead" id="hello"></p>
+    </div>
+    <div class="waves" aria-hidden="true">
+      <svg class="wave w1" viewBox="0 0 2400 140" preserveAspectRatio="none"><path d="M0 60 Q150 26 300 60 T600 60 T900 60 T1200 60 T1500 60 T1800 60 T2100 60 T2400 60 V140 H0Z"/></svg>
+      <svg class="wave w2" viewBox="0 0 2400 140" preserveAspectRatio="none"><path d="M0 78 Q100 52 200 78 T400 78 T600 78 T800 78 T1000 78 T1200 78 T1400 78 T1600 78 T1800 78 T2000 78 T2200 78 T2400 78 V140 H0Z"/></svg>
+      <svg class="surfer" viewBox="0 0 64 64"><g class="rider"><ellipse cx="32" cy="52" rx="24" ry="4.5" fill="#ff7a59" transform="rotate(-8 32 52)"/><circle cx="34" cy="17" r="5" fill="#0b2a3c"/><path d="M33 23 L30 37 L22 48 M30 37 L40 47 M32 27 L22 24 M32 27 L44 30" stroke="#0b2a3c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g></svg>
+      <svg class="wave w3" viewBox="0 0 2400 140" preserveAspectRatio="none"><path d="M0 96 Q75 80 150 96 T300 96 T450 96 T600 96 T750 96 T900 96 T1050 96 T1200 96 T1350 96 T1500 96 T1650 96 T1800 96 T1950 96 T2100 96 T2250 96 T2400 96 V140 H0Z"/></svg>
+    </div>
+  </header>
+  <main id="contenu">
     <div class="tiles" id="tiles"></div>
 
     <section class="card" aria-labelledby="list-title">
