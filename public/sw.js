@@ -1,8 +1,9 @@
 // Service worker : le site reste utilisable sur la plage, même sans réseau.
-// Les pages passent par le réseau d'abord ; les fichiers statiques par le cache.
+// Réseau d'abord pour les pages, les scripts et les styles (toujours la dernière version),
+// le cache ne sert qu'en l'absence de réseau. Polices et images : cache d'abord.
 // L'API n'est jamais mise en cache.
 
-const CACHE = 'surfjeton-v4';
+const CACHE = 'surfjeton-v5';
 const CORE = [
   '/', '/log', '/sessions', '/404',
   '/css/style.css',
@@ -29,7 +30,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
 
-  if (request.mode === 'navigate') {
+  if (request.mode === 'navigate' || /\.(js|css|webmanifest)$/.test(url.pathname)) {
     event.respondWith(
       fetch(request)
         .then((res) => {
