@@ -6,6 +6,7 @@ const ROUTES = {
   'account': () => import('../routes/account.js'),
   'clips': () => import('../routes/clips.js'),
   'clips/react': () => import('../routes/clips/react.js'),
+  'conditions': () => import('../routes/conditions.js'),
   'detective': () => import('../routes/detective.js'),
   'friends': () => import('../routes/friends.js'),
   'health': () => import('../routes/health.js'),

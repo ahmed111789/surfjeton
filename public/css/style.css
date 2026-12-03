@@ -550,3 +550,49 @@ main > .card:nth-of-type(n+3) { content-visibility: auto; contain-intrinsic-size
 .surftok .feed { height: max(440px, calc(100svh - 270px)); }
 @media (max-width: 40rem) { .ocean.compact { background: linear-gradient(180deg, #063a5c 0%, #0a5f82 55%, #1595a8 100%); } }
 .tricks { padding-left: 1.4rem; } .tricks li { margin-bottom: .7rem; } .tricks code, .prose code { background: #eef7f9; padding: 0 .3rem; border-radius: 6px; font-size: .9em; }
+
+/* ---------- Durée rapide ---------- */
+.dur-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .7rem; }
+.dur-chip {
+  min-height: 44px; padding: .45rem 1rem; font: inherit; font-weight: 600; color: var(--sea);
+  background: #eef7f9; border: 2px solid transparent; border-radius: 999px; cursor: pointer; user-select: none;
+}
+.dur-chip:hover { background: #e0f2f6; }
+.dur-chip:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+.dur-live { margin: 0; color: var(--muted); }
+.dur-live strong { font: 600 1.3rem/1.2 var(--display); color: var(--sea); }
+.dur-live.bad, .dur-live.bad strong { color: var(--coral); }
+
+/* ---------- Fourchettes de fréquentation ---------- */
+.counters { display: grid; gap: 1.1rem; }
+.range { margin: 0; }
+.range legend { font: 700 .95rem/1.3 system-ui, sans-serif; margin-bottom: .45rem; }
+.range-group { display: flex; flex-wrap: wrap; gap: .4rem; }
+.range-opt { position: relative; display: inline-flex; }
+.range-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.range-opt span {
+  display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .9rem;
+  background: #eef7f9; color: var(--sea); border: 2px solid transparent; border-radius: 999px;
+  font-weight: 600; cursor: pointer; user-select: none; transition: background .15s;
+}
+.range-opt input:checked + span { background: var(--teal); color: #fff; }
+.range-opt input:focus-visible + span { outline: 3px solid var(--coral); outline-offset: 2px; }
+
+/* ---------- Visages (note globale) ---------- */
+.faces { display: flex; gap: .5rem; flex-wrap: wrap; }
+.face {
+  position: relative; flex: 1 1 3.4rem; display: grid; place-items: center; min-height: 64px;
+  border-radius: 16px; border: 2px solid #dcecf1; background: #f4fafb; cursor: pointer;
+  transition: transform .15s, border-color .15s, background .15s;
+}
+.face input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.face-emoji {
+  font-size: 2rem; filter: grayscale(1); opacity: .55;
+  transition: filter .2s, opacity .2s, transform .2s;
+}
+.face:hover .face-emoji { opacity: .9; }
+.face:has(input:checked) { border-color: var(--sun); background: #fff8e1; }
+.face:has(input:checked) .face-emoji { filter: none; opacity: 1; transform: scale(1.15); }
+.face:has(input:focus-visible) { outline: 3px solid var(--coral); outline-offset: 2px; }
+.face-word { flex: 1 0 100%; margin: .5rem 0 0; font-weight: 700; color: var(--muted); min-height: 1.5em; }
+.faces .face { flex: 1 1 0; min-width: 0; }

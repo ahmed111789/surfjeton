@@ -1,8 +1,9 @@
-import { SPOTS, PRODUCTS, POLLUTION, COUNTERS, ICONS, spotById, distanceKm } from './data.js';
+import { SPOTS, PRODUCTS, POLLUTION, COUNTERS, RANGES, rangeGroup, FACES, FACE_WORDS, ICONS, spotById, distanceKm } from './data.js';
 import {
   KEYS, store, api, deviceId, queue, today, timeOf, showStatus, el, formatDuration,
   getSpots, favorites, checkProximity, proximityMessage, formatKm, getPosition
 } from './app.js';
+import { renderConditions } from './conditions.js';
 
 const form = document.getElementById('session-form');
 const spotSelect = document.getElementById('spot');
@@ -39,19 +40,16 @@ function buildSpots() {
   if (wanted && spotById(wanted, spots)) spotSelect.value = wanted;
 }
 
-function buildCounters() {
+function buildRanges() {
   const box = document.getElementById('counters');
   for (const [key, label] of COUNTERS) {
-    const id = `c-${key}`;
-    const input = el('input', { type: 'number', id, name: key, min: '0', max: '999', value: '0', inputmode: 'numeric' });
-    const minus = el('button', { type: 'button', 'aria-label': `Retirer 1 : ${label}` }, '−');
-    const plus = el('button', { type: 'button', 'aria-label': `Ajouter 1 : ${label}` }, '+');
-    const step = (d) => {
-      input.value = Math.min(999, Math.max(0, (parseInt(input.value, 10) || 0) + d));
-    };
-    minus.addEventListener('click', () => step(-1));
-    plus.addEventListener('click', () => step(1));
-    box.append(el('div', { class: 'counter' }, el('label', { for: id }, label), el('div', { class: 'stepper' }, minus, input, plus)));
+    const options = el('div', { class: 'range-group' });
+    for (const [value, text] of RANGES[rangeGroup(key)]) {
+      options.append(el('label', { class: 'range-opt' },
+        el('input', { type: 'radio', name: key, value, checked: value === '0' }),
+        el('span', {}, text)));
+    }
+    box.append(el('fieldset', { class: 'range' }, el('legend', {}, label), options));
   }
 }
 
@@ -66,26 +64,63 @@ function buildPicks(containerId, name, items) {
   }
 }
 
-function buildStars() {
-  const box = document.getElementById('stars');
-  const words = ['Mauvaise', 'Bof', 'Correcte', 'Bonne', 'Excellente'];
-  for (let n = 1; n <= 5; n++) {
-    box.append(el('label', { class: 'star', title: words[n - 1] },
+function showFaceWord() {
+  const value = Number(form.querySelector('input[name="rating"]:checked')?.value || 0);
+  document.getElementById('face-word').textContent = value ? FACE_WORDS[value - 1] : '';
+}
+
+function buildFaces() {
+  const box = document.getElementById('faces');
+  FACES.forEach((face, i) => {
+    const n = i + 1;
+    box.append(el('label', { class: 'face', title: FACE_WORDS[i] },
       el('input', { type: 'radio', name: 'rating', value: String(n) }),
-      el('span', { 'aria-hidden': 'true' }, '★'),
-      el('span', { class: 'visually-hidden' }, `${n} sur 5 : ${words[n - 1]}`)));
-  }
-  box.append(el('span', { class: 'star-word', id: 'star-word', 'aria-hidden': 'true' }));
-  const paint = (value) => {
-    box.querySelectorAll('.star').forEach((star, i) => star.classList.toggle('on', i < value));
-    document.getElementById('star-word').textContent = value ? words[value - 1] : '';
-  };
-  box.addEventListener('change', () => paint(Number(form.querySelector('input[name="rating"]:checked')?.value || 0)));
-  box.addEventListener('mouseover', (e) => {
-    const star = e.target.closest('.star');
-    if (star) paint([...box.querySelectorAll('.star')].indexOf(star) + 1);
+      el('span', { class: 'face-emoji', 'aria-hidden': 'true' }, face),
+      el('span', { class: 'visually-hidden' }, `${n} sur 5 : ${FACE_WORDS[i]}`)));
   });
-  box.addEventListener('mouseleave', () => paint(Number(form.querySelector('input[name="rating"]:checked')?.value || 0)));
+  box.append(el('p', { class: 'face-word', id: 'face-word', 'aria-live': 'polite' }));
+  box.addEventListener('change', showFaceWord);
+}
+
+// ---------- Durée ----------
+
+const durValue = document.getElementById('dur-value');
+const durLive = document.querySelector('.dur-live');
+
+// Affiche une heure (en minutes depuis minuit) au format HH:MM.
+const clockOf = (min) => timeOf(new Date(2000, 0, 1, Math.floor(min / 60), min % 60));
+
+function updateDuration() {
+  const filled = Boolean(form.start_time.value && form.end_time.value);
+  const diff = filled ? minutes(form.end_time.value) - minutes(form.start_time.value) : 0;
+  durValue.textContent = diff > 0 && diff <= 720 ? formatDuration(diff) : '–';
+  durLive.classList.toggle('bad', filled && diff <= 0);
+}
+
+function applyDuration(wanted) {
+  if (form.start_time.value) {
+    form.end_time.value = clockOf((minutes(form.start_time.value) + wanted) % 1440);
+  } else {
+    const end = new Date();
+    form.end_time.value = timeOf(end);
+    form.start_time.value = timeOf(new Date(end.getTime() - wanted * 60000));
+  }
+  updateDuration();
+}
+
+for (const chip of document.querySelectorAll('.dur-chip[data-dur]')) {
+  chip.addEventListener('click', () => applyDuration(Number(chip.dataset.dur)));
+}
+
+document.getElementById('now-btn').addEventListener('click', () => {
+  form.end_time.value = timeOf(new Date());
+  if (!form.start_time.value) form.start_time.value = clockOf((minutes(form.end_time.value) - 90 + 1440) % 1440);
+  updateDuration();
+});
+
+for (const field of [form.start_time, form.end_time]) {
+  field.addEventListener('input', updateDuration);
+  field.addEventListener('change', updateDuration);
 }
 
 // ---------- Heures et chrono ----------
@@ -105,6 +140,7 @@ function setDefaultTimes() {
     form.start_time.value = start.getDate() === end.getDate() ? timeOf(start) : '00:00';
     form.end_time.value = timeOf(end);
   }
+  updateDuration();
 }
 
 function renderTimer() {
@@ -146,6 +182,7 @@ document.getElementById('locate').addEventListener('click', async () => {
       return;
     }
     spotSelect.value = best.id;
+    spotSelect.dispatchEvent(new Event('change'));
     locateStatus.textContent = `Spot le plus proche : ${best.name} (${best.town}), à ${formatKm(d)}. Ta position n'est ni envoyée ni enregistrée.`;
   } catch (err) {
     locateStatus.textContent = err && err.code === 1
@@ -193,14 +230,13 @@ function success(text) {
 
 function resetAfterSave() {
   store.remove(KEYS.timer);
-  for (const [key] of COUNTERS) form[key].value = '0';
   for (const box of form.querySelectorAll('input[type="checkbox"], input[type="radio"]')) {
     box.checked = false;
     box.disabled = false;
   }
+  for (const [key] of COUNTERS) form.querySelector(`input[name="${key}"][value="0"]`).checked = true;
   pollutionBox.classList.remove('is-disabled');
-  form.querySelectorAll('.star').forEach((s) => s.classList.remove('on'));
-  document.getElementById('star-word').textContent = '';
+  showFaceWord();
   form.products_other.value = '';
   otherWrap.hidden = true;
   note.value = '';
@@ -233,7 +269,7 @@ form.addEventListener('submit', async (e) => {
     note: note.value.trim() || null,
     rating: Number(form.querySelector('input[name="rating"]:checked')?.value) || null
   };
-  for (const [key] of COUNTERS) session[key] = Math.min(999, Math.max(0, parseInt(form[key].value, 10) || 0));
+  for (const [key] of COUNTERS) session[key] = Number(form.querySelector(`input[name="${key}"]:checked`)?.value) || 0;
 
   submitBtn.disabled = true;
   showStatus(status, 'Vérification de ta position…');
@@ -265,10 +301,19 @@ form.addEventListener('submit', async (e) => {
 });
 
 buildSpots();
-getSpots().then((list) => { spots = list; buildSpots(); });
-buildCounters();
+getSpots().then((list) => { spots = list; buildSpots(); showConditions(); });
+
+// Conditions en direct du spot choisi (vagues, vent, marée, pluie).
+const conditionsBox = document.getElementById('conditions');
+function showConditions() {
+  const spot = spotById(spotSelect.value, spots);
+  if (spot) renderConditions(conditionsBox, spot);
+  else conditionsBox.replaceChildren();
+}
+spotSelect.addEventListener('change', showConditions);
+buildRanges();
 buildPicks('products', 'products', PRODUCTS);
 buildPicks('pollution', 'pollution', POLLUTION.filter(([k]) => k !== 'rien'));
-buildStars();
+buildFaces();
 setDefaultTimes();
 renderTimer();

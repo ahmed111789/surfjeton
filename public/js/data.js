@@ -66,6 +66,17 @@ export const COUNTERS = [
   ['boats_sailing', 'Voiliers']
 ];
 
+// Fourchettes proposées à la place des compteurs : [valeur enregistrée, libellé].
+export const RANGES = {
+  people: [['0', '0'], ['3', '1–5'], ['10', '6–15'], ['23', '16–30'], ['40', '30 +']],
+  boats: [['0', '0'], ['1', '1–2'], ['4', '3–5'], ['8', '6 +']]
+};
+export const rangeGroup = (key) => (key.startsWith('boats_') ? 'boats' : 'people');
+
+// Visages de la note globale, de 1 à 5.
+export const FACES = ['😡', '🙁', '😐', '🙂', '🤩'];
+export const FACE_WORDS = ['Mauvaise', 'Bof', 'Correcte', 'Bonne', 'Excellente'];
+
 // Pages comptées par la mesure d'audience maison.
 export const TRACKED_PAGES = [
   '/', '/log', '/spots', '/surftok', '/compte', '/optimisations', '/sessions', '/surfrider',

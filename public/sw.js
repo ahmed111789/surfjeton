@@ -3,10 +3,10 @@
 // le cache ne sert qu'en l'absence de réseau. Polices et images : cache d'abord.
 // L'API n'est jamais mise en cache.
 
-const CACHE = 'surfjeton-v5';
+const CACHE = 'surfjeton-v6';
 const CORE = [
   '/', '/log', '/sessions', '/404',
-  '/css/style.css',
+  '/css/style.css', '/css/theme.css', '/js/theme.js', '/js/conditions.js',
   '/js/app.js', '/js/data.js', '/js/log.js', '/js/sessions.js', '/js/spots.js', '/spots',
   '/fonts/fredoka.woff2',
   '/img/chip.svg',

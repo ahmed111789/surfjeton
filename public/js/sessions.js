@@ -1,4 +1,4 @@
-import { POLLUTION, SYMPTOMS, ICONS, spotById, labelOf } from './data.js';
+import { POLLUTION, SYMPTOMS, ICONS, FACES, spotById, labelOf } from './data.js';
 import { KEYS, store, api, deviceId, queue, formatDuration, formatDate, showStatus, el, getSpots } from './app.js';
 
 const list = document.getElementById('list');
@@ -62,7 +62,7 @@ function renderList() {
     const spot = spotOf(s.spot_id);
     const tags = (s.pollution || []).map((k) => el('span', { class: k === 'rien' ? 'tag clean' : 'tag' }, labelOf(POLLUTION, k)));
     if (s.pending) tags.unshift(el('span', { class: 'tag pending' }, 'En attente d’envoi'));
-    if (s.rating) tags.unshift(el('span', { class: 'tag rating' }, `${'★'.repeat(s.rating)}${'☆'.repeat(5 - s.rating)}`));
+    if (s.rating) tags.unshift(el('span', { class: 'tag rating' }, `Session : ${FACES[s.rating - 1]}`));
     if (s.health) tags.push(el('span', { class: s.health.includes('rien') ? 'tag clean' : 'tag' }, `Bilan : ${s.health.map((k) => labelOf(SYMPTOMS, k)).join(', ')}`));
     list.append(el('li', {},
       el('span', { class: 'when' }, formatDate(s.date)),

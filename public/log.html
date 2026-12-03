@@ -11,11 +11,14 @@
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="preload" href="/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="/js/theme.js"></script>
   <script type="module" src="/js/log.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
   <header class="ocean">
+    <div class="sky" aria-hidden="true"><div class="night"></div><div class="stars"></div><div class="sun"></div><div class="moon"></div></div>
     <div class="bar">
       <a class="logo" href="/"><img src="/img/chip.svg" alt="" width="40" height="40">Surf<span>Jeton</span></a>
       <nav class="site-nav" aria-label="Navigation principale">
@@ -28,6 +31,7 @@
           <li><a href="/compte">Compte</a></li>
         </ul>
       </nav>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Passer en mode nuit"><span class="tt-sun" aria-hidden="true">☀️</span><span class="tt-moon" aria-hidden="true">🌙</span></button>
     </div>
     <div class="hero">
       <h1>Noter une session</h1>
@@ -54,6 +58,7 @@
           <a class="btn secondary small" href="/spots">Voir la carte</a>
         </div>
         <p class="hint" id="locate-status" aria-live="polite"></p>
+        <div id="conditions" class="conditions" aria-live="polite"></div>
       </fieldset>
 
       <fieldset>
@@ -62,7 +67,7 @@
           <p id="timer-text"></p>
           <button type="button" class="btn secondary small" id="timer-btn"></button>
         </div>
-        <div class="row">
+        <div class="row when-row">
           <div class="field">
             <label for="date">Date</label>
             <input type="date" id="date" name="date" required>
@@ -76,10 +81,17 @@
             <input type="time" id="end" name="end_time" required>
           </div>
         </div>
+        <div class="dur-chips" role="group" aria-label="Durée rapide">
+          <button type="button" class="dur-chip" data-dur="60">1 h</button>
+          <button type="button" class="dur-chip" data-dur="90">1 h 30</button>
+          <button type="button" class="dur-chip" data-dur="120">2 h</button>
+          <button type="button" class="dur-chip" id="now-btn">Je sors de l'eau</button>
+        </div>
+        <p class="dur-live" aria-live="polite"><strong id="dur-value">–</strong> <span>passées dans l'eau</span></p>
       </fieldset>
 
       <fieldset>
-        <legend>Qui était à l'eau avec toi ? <span class="hint">Une estimation à vue d'œil suffit.</span></legend>
+        <legend>Qui était à l'eau avec toi ? <span class="hint">Une estimation suffit : touche une fourchette.</span></legend>
         <div class="counters" id="counters"></div>
       </fieldset>
 
@@ -99,15 +111,14 @@
       </fieldset>
 
       <fieldset>
-        <legend>Ton expérience <span class="hint">Note globale de ta session sur ce spot.</span></legend>
-        <div class="stars" id="stars"></div>
+        <legend>Ta session <span class="hint">Note globale de ta session sur ce spot.</span></legend>
+        <div class="faces" id="faces"></div>
+        <div class="field">
+          <label for="note">Une remarque ? <span class="hint">Facultatif. N'y mets ni ton nom ni d'information sur ta santé.</span></label>
+          <textarea id="note" name="note" maxlength="200" aria-describedby="note-count"></textarea>
+          <span class="hint" id="note-count">0 / 200</span>
+        </div>
       </fieldset>
-
-      <div class="field">
-        <label for="note">Une remarque ? <span class="hint">Facultatif. N'y mets ni ton nom ni d'information sur ta santé.</span></label>
-        <textarea id="note" name="note" maxlength="200" aria-describedby="note-count"></textarea>
-        <span class="hint" id="note-count">0 / 200</span>
-      </div>
 
       <p class="consent">En enregistrant, tu acceptes que cette session serve, sans ton nom, aux statistiques sur l'exposition des surfeurs à la qualité de l'eau. Tu peux tout supprimer à tout moment depuis « Mes sessions ». <a href="/confidentialite">En savoir plus</a></p>
       <button type="submit" class="btn block" id="submit">Enregistrer la session</button>
