@@ -124,7 +124,7 @@ Pour comparaison, TensorFlow.js seul pèse plus de 1 Mo à télécharger avant m
 1. Le réseau est entraîné une seule fois, hors du site ; seuls les poids sont publiés.
 2. Les poids sont arrondis à 3 décimales : la précision ne change pas, le fichier est 3 fois plus petit.
 3. Le calcul est écrit à la main en 10 lignes, sans dépendance.
-4. Le même fichier tourne sur le serveur (la partie) et dans le navigateur : rien n'est dupliqué.
+4. Le réseau tourne sur le serveur, qui joue la partie : la page du jeu ne le télécharge même pas.
 5. Aucun appel à un service d'IA extérieur : pas de réseau, pas de clé, aucune donnée de surfeur transmise.
 
 ## 6. Limites (assumées)
@@ -149,7 +149,7 @@ Les graines aléatoires sont fixes : les résultats sont identiques à chaque ex
 
 | Fichier | Rôle |
 |---|---|
-| `public/js/lineup-core.js` | Simulation des séries, calcul du réseau, stratégie du local |
+| `public/js/lineup-core.js` | Simulation des séries, calcul du réseau, stratégie du local (utilisé par le serveur et les scripts) |
 | `public/js/lineup-model.js` | Poids du réseau (généré) |
 | `scripts/train-lineup.mjs` | Entraînement |
 | `scripts/bench-lineup.mjs` | Mesures de ce document |

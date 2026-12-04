@@ -45,7 +45,7 @@
     </div>
   </header>
   <main id="contenu" class="prose">
-    <p>Dernière mise à jour : 3 décembre 2026.</p>
+    <p>Dernière mise à jour : 4 décembre 2026.</p>
 
     <section class="card sand" aria-labelledby="short-title">
       <h2 id="short-title">En bref</h2>
@@ -88,7 +88,7 @@
           </tr>
           <tr>
             <td>Compte (facultatif) : pseudo, mot de passe (stocké uniquement sous forme d'empreinte chiffrée scrypt, jamais en clair), bio, badge influenceur, date de création, case « 15 ans ou plus ». Aucun e-mail.</td>
-            <td>Publier sur SurfTok, retrouver tes surfriends, rattacher tes sessions à ton compte.</td>
+            <td>Publier sur SurfTok et retrouver tes surfriends. Tes sessions ne sont pas rattachées à ton compte : elles restent liées à l'identifiant de ton appareil.</td>
             <td>Exécution du service que tu demandes en créant un compte.</td>
             <td>Jusqu'à la suppression du compte, possible à tout moment depuis « Compte ».</td>
           </tr>
@@ -111,8 +111,8 @@
             <td>Jusqu'à ce que tu supprimes tes sessions ou les données de ton navigateur.</td>
           </tr>
           <tr>
-            <td>Pseudo du carnet, spots favoris, cache météo de la session (sessionStorage), réglage « mode démo », chrono en cours, dernier spot choisi, copie de la liste des spots, sessions en attente d'envoi.</td>
-            <td>Faciliter la saisie et permettre l'enregistrement sans réseau.</td>
+            <td>Pseudo du carnet, spots favoris, cache météo de la session (sessionStorage), réglage « mode démo », chrono en cours, dernier spot choisi, copie de la liste des spots, sessions en attente d'envoi, et copie hors ligne des pages et scripts du site (cache du navigateur géré par le service worker).</td>
+            <td>Faciliter la saisie et permettre l'utilisation et l'enregistrement sans réseau.</td>
             <td>Strictement nécessaire au service que tu demandes. Ces données restent dans ton navigateur ; le pseudo n'est jamais envoyé.</td>
             <td>Jusqu'à ce que tu les effaces.</td>
           </tr>
@@ -172,10 +172,10 @@
     <p>Aucune donnée n'est vendue, ni utilisée pour de la publicité.</p>
 
     <h2>Le Line-up (jeu sans argent)</h2>
-    <p>Les jetons ne s'achètent pas, ne se revendent pas et ne donnent droit à aucun lot. L'adversaire et le coach sont un petit réseau de neurones qui tourne sur notre serveur et dans ton navigateur : aucune donnée n'est envoyée à un service d'intelligence artificielle extérieur. Le réseau ne prend aucune décision te concernant : il estime seulement si une vague plus grosse va arriver.</p>
+    <p>Les jetons ne s'achètent pas, ne se revendent pas et ne donnent droit à aucun lot. L'adversaire et le coach sont un petit réseau de neurones qui tourne sur notre serveur : aucune donnée n'est envoyée à un service d'intelligence artificielle extérieur. Pendant une série, son état voyage dans un ticket chiffré que ton navigateur ne peut pas lire ; seul le résultat final est enregistré. Le réseau ne prend aucune décision te concernant : il estime seulement si une vague plus grosse va arriver.</p>
 
     <h2>Météo</h2>
-    <p>Les calques météo de la carte viennent d'Open-Meteo. C'est notre serveur qui les demande, pour une grille de points fixes sur la côte : ni ta position ni ton adresse IP ne sont transmises à Open-Meteo.</p>
+    <p>Les calques météo de la carte, les conditions de chaque spot (vagues, vent, marée, pluie) et la houle utilisée par le Line-up viennent d'Open-Meteo. C'est notre serveur qui les demande, pour des points fixes (grille sur la côte, position des spots) : ni ta position ni ton adresse IP ne sont transmises à Open-Meteo.</p>
 
     <h2>SurfTok et contenus publiés</h2>
     <p>Ne filme que des personnes d'accord pour apparaître, et jamais de mineurs sans l'accord de leurs parents. Le compte est réservé aux personnes de 15 ans ou plus. Les clips « surfriends » ne sont visibles que par toi et tes surfriends. Chaque clip peut être signalé ; l'équipe peut le supprimer.</p>

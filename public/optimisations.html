@@ -121,7 +121,7 @@
         <li><strong>Entraîné une fois, hors du site.</strong> Le script <code>scripts/train-lineup.mjs</code> l'entraîne en moins d'une seconde (descente de gradient, 60 000 vagues simulées). Seuls les poids, arrondis à 3 décimales, sont publiés : <strong>622 octets</strong>.</li>
         <li><strong>Aucune bibliothèque.</strong> Le calcul tient en 10 lignes de JavaScript : une soixantaine de multiplications, <code>tanh</code> et une sigmoïde. <strong>0,18 µs</strong> par prédiction. Moteur et poids : 3,1 Ko au total.</li>
         <li><strong>Rien n'est entraîné ni téléchargé pendant le jeu.</strong> Pas de modèle de plusieurs Mo, pas de WebGL, pas de WebAssembly : le tas JavaScript de la page reste sous 2 Mo.</li>
-        <li><strong>Le même fichier sert au serveur et au navigateur.</strong> Le serveur joue la partie (le navigateur ne connaît jamais les vagues à venir, donc pas de triche possible), sans aucun appel à un service d'IA extérieur.</li>
+        <li><strong>Tout tourne sur notre serveur.</strong> Le serveur joue la partie (le navigateur ne connaît jamais les vagues à venir), sans aucun appel à un service d'IA extérieur : la page du jeu ne télécharge pas le réseau, seulement 23 Ko d'interface.</li>
       </ol>
       <h3>Résultats, mesurés sur 20 000 séries jamais vues</h3>
       <div class="table-wrap">
