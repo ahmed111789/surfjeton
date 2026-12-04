@@ -235,6 +235,8 @@ function countVisit() {
 
 markCurrentNav();
 fillShareLinks();
+// Les secrets du casino se chargent une fois la page affichée, sans retarder l'essentiel.
+(window.requestIdleCallback || ((f) => setTimeout(f, 1200)))(() => import('./easter.js').catch(() => {}));
 countVisit();
 flushQueue();
 window.addEventListener('online', () => flushQueue());

@@ -596,3 +596,69 @@ main > .card:nth-of-type(n+3) { content-visibility: auto; contain-intrinsic-size
 .face:has(input:focus-visible) { outline: 3px solid var(--coral); outline-offset: 2px; }
 .face-word { flex: 1 0 100%; margin: .5rem 0 0; font-weight: 700; color: var(--muted); min-height: 1.5em; }
 .faces .face { flex: 1 1 0; min-width: 0; }
+
+/* ---------- La Roue des Spots ---------- */
+.casino-wallet { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem; background: linear-gradient(135deg, #0b3d2e, #14532d); color: #fff; }
+.casino-wallet p { margin: 0; }
+.casino-wallet #balance { font-family: var(--display); font-size: 2.4rem; color: var(--sun); }
+.casino-wallet .small { flex-basis: 100%; opacity: .85; }
+.chip-stack { position: relative; width: 48px; height: 48px; }
+.chip-stack span, .chip-rain span {
+  position: absolute; width: 40px; height: 40px; border-radius: 50%;
+  background: repeating-conic-gradient(#be185d 0 30deg, #fff 30deg 45deg);
+  box-shadow: inset 0 0 0 7px #be185d, 0 2px 4px rgb(0 0 0 / 30%);
+}
+.chip-stack span:nth-child(2) { top: -5px; } .chip-stack span:nth-child(3) { top: -10px; }
+.casino-table { background: radial-gradient(circle at 50% 30%, #166534, #0b3d2e 70%); color: #fff; }
+.casino-table h2, .casino-table legend { color: #fff; }
+.wheel-wrap { position: relative; width: min(320px, 80vw); margin: 1rem auto; }
+.wheel { width: 100%; height: auto; display: block; filter: drop-shadow(0 10px 18px rgb(0 0 0 / 40%)); }
+.wheel path { stroke: #fff; stroke-width: 1.2; }
+.wheel text { fill: #fff; font: 600 8px var(--display); text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+.wheel .hub { fill: var(--sun); stroke: #b45309; stroke-width: 3; }
+#wheel-rot { transform-origin: 0 0; will-change: transform; }
+.wheel-pointer { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); color: var(--sun); font-size: 2rem; text-shadow: 0 2px 4px rgb(0 0 0 / 50%); }
+.croupier { display: flex; gap: .8rem; align-items: flex-start; margin: 1rem 0; padding: .9rem 1rem; border-radius: 16px; background: rgb(255 255 255 / 10%); }
+.croupier-face { font-size: 2rem; line-height: 1; }
+.croupier blockquote { margin: 0; font-style: italic; flex: 1; }
+.croupier figcaption { flex-basis: 100%; opacity: .8; }
+.croupier { flex-wrap: wrap; }
+.bet-form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: .8rem; }
+.bet-form label { color: #fff; }
+.chip-picks { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chip-btn { min-width: 56px; min-height: 56px; border-radius: 50%; border: 0; cursor: pointer; font: 600 1rem var(--display); color: #fff;
+  background: radial-gradient(circle, #0a4f6e 0 52%, transparent 53%), repeating-conic-gradient(#0a4f6e 0 30deg, #fff 30deg 45deg); box-shadow: inset 0 0 0 5px #0a4f6e; transition: transform .15s; }
+.chip-btn:hover { transform: translateY(-3px) rotate(-12deg); }
+.chip-btn.all-in { border-radius: 999px; padding: 0 1.1rem; background: var(--sun); box-shadow: none; color: var(--ink); text-shadow: none; }
+.casino-table .status { color: #fff; }
+.odds-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.odds-table th, .odds-table td { padding: .45rem .5rem; border-bottom: 1px solid rgb(10 79 110 / 15%); text-align: left; }
+.odds-table .why { display: block; font-weight: 400; font-size: .82rem; color: var(--muted); text-transform: none; letter-spacing: 0; }
+.odds-table tr.closed { opacity: .55; text-decoration: line-through; }
+.table-scroll { overflow-x: auto; }
+.bet.gagne strong { color: var(--ok); } .bet.perdu strong { color: var(--coral); }
+.responsible { text-align: center; color: var(--muted); }
+
+/* Pluie de jetons (« all in ») : animation transform uniquement, calque retiré après 3 s. */
+.chip-rain { position: fixed; inset: 0; pointer-events: none; z-index: 1000; overflow: hidden; }
+.chip-rain span { top: -50px; animation: chip-fall 2.2s cubic-bezier(.4,.1,.7,1) forwards; }
+@keyframes chip-fall { to { transform: translateY(110vh) rotate(var(--r)); } }
+
+/* Machine à sous de la page 404 */
+.slot { display: flex; justify-content: center; gap: .6rem; margin: 1rem auto; }
+.reel { width: 84px; height: 104px; display: grid; place-items: center; border-radius: 16px; background: #fff; box-shadow: inset 0 -8px 0 rgb(10 79 110 / 12%), var(--shadow);
+  font: 600 3.4rem var(--display); color: var(--rose); }
+.reel.spinning span { animation: reel-blur .12s linear infinite; }
+@keyframes reel-blur { 50% { transform: translateY(6px); opacity: .6; } }
+
+/* Mode high roller (code Konami) et soleil disco */
+.high-roller { --rose: #a16207; --sea: #713f12; --teal: #a16207; --sun: #fde047; }
+.high-roller header.ocean { filter: sepia(.6) saturate(1.6) hue-rotate(-10deg); }
+.disco .sky .sun, .disco .sky .moon { animation: disco 0.6s linear infinite !important; background: conic-gradient(#f0f, #0ff, #ff0, #f0f) !important; }
+@keyframes disco { to { transform: rotate(360deg); filter: hue-rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .chip-rain, .reel.spinning span, .disco .sky .sun { animation: none !important; }
+}
+.reel span { display: block; height: 1em; line-height: 1; }
+#slot-status { min-height: 3em; }

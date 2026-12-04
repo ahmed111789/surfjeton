@@ -4,6 +4,7 @@
 
 const ROUTES = {
   'account': () => import('../routes/account.js'),
+  casino: () => import('../routes/casino.js'),
   'clips': () => import('../routes/clips.js'),
   'clips/react': () => import('../routes/clips/react.js'),
   'conditions': () => import('../routes/conditions.js'),

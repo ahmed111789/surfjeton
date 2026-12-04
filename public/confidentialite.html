@@ -27,6 +27,7 @@
           <li><a href="/spots">Spots</a></li>
           <li><a href="/log">Noter une session</a></li>
           <li><a href="/surftok">SurfTok</a></li>
+          <li><a href="/casino">🎰 Roue</a></li>
           <li><a href="/sessions">Mes sessions</a></li>
           <li><a href="/compte">Compte</a></li>
         </ul>
@@ -58,7 +59,7 @@
     </section>
 
     <h2>Qui est responsable ?</h2>
-    <p>L'équipe <span class="todo">[NOM DE L'ÉQUIPE]</span>, éditrice du site (voir les <a href="/mentions-legales">mentions légales</a>). Contact : <span class="todo">[ADRESSE E-MAIL]</span>.</p>
+    <p>L'équipe Buffet Warriors, éditrice du site (voir les <a href="/mentions-legales">mentions légales</a>). Contact : <a href="mailto:kaffelahmed1@gmail.com">kaffelahmed1@gmail.com</a>.</p>
 
     <h2>Ce que nous traitons, pourquoi et combien de temps</h2>
     <div class="table-wrap">
@@ -134,6 +135,18 @@
             <td>8 heures.</td>
           </tr>
           <tr>
+            <td>Paris de la Roue des Spots : identifiant aléatoire de l'appareil, spot choisi, mise en jetons, cote, résultat.</td>
+            <td>Faire fonctionner le jeu (jetons sans valeur, aucun argent réel ni lot) et calculer ton solde.</td>
+            <td>Exécution du service que tu utilises en pariant.</td>
+            <td>3 mois, puis suppression automatique. Supprimés aussi avec « supprimer mes sessions ».</td>
+          </tr>
+          <tr>
+            <td>Préférences gardées dans ton navigateur : thème, son du casino, mode « high roller ».</td>
+            <td>Retrouver tes réglages d'affichage.</td>
+            <td>Strictement nécessaire au réglage que tu as choisi ; rien n'est envoyé au serveur.</td>
+            <td>Jusqu'à ce que tu les changes ou vides ton navigateur.</td>
+          </tr>
+          <tr>
             <td>Adresse IP et données techniques de connexion, traitées par notre hébergeur.</td>
             <td>Acheminer les pages et protéger le service.</td>
             <td>Intérêt légitime à faire fonctionner et sécuriser le site.</td>
@@ -152,11 +165,15 @@
       <li>Nos sous-traitants techniques :
         <ul>
           <li>Vercel Inc. (hébergement), États-Unis ; fonctions exécutées à Paris. Transfert encadré par le Data Privacy Framework UE–États-Unis, auquel Vercel est certifié.</li>
+          <li>Vercel AI Gateway (Vercel Inc.), qui transmet la demande au modèle Mistral Small de Mistral AI (France) : une fois par jour, notre serveur envoie les conditions de chaque spot (vagues, vent, pluie, note moyenne, signalements) pour calculer les cotes de la Roue des Spots. <strong>Aucune donnée de surfeur</strong> (identifiant, session, pseudo, position) n'est envoyée au modèle.</li>
           <li>Vercel Blob, service de Vercel Inc., région de Paris (France) : stockage des clips et vignettes (servis depuis un domaine vercel-storage.com) et de la sauvegarde de la base de données, chiffrée en AES-256-GCM avec une clé que seul notre serveur détient.</li>
         </ul>
       </li>
     </ul>
     <p>Aucune donnée n'est vendue, ni utilisée pour de la publicité.</p>
+
+    <h2>La Roue des Spots (jeu sans argent)</h2>
+    <p>Les jetons ne s'achètent pas, ne se revendent pas et ne donnent droit à aucun lot. Les cotes sont calculées par un modèle d'intelligence artificielle à partir de données agrégées par spot ; si le modèle ne répond pas, une formule simple prend le relais et la page l'indique. Aucune décision te concernant n'est prise par ce modèle : il ne fait qu'estimer quel spot sera le mieux noté. Un spot avec des symptômes signalés récemment est fermé au pari.</p>
 
     <h2>Météo</h2>
     <p>Les calques météo de la carte viennent d'Open-Meteo. C'est notre serveur qui les demande, pour une grille de points fixes sur la côte : ni ta position ni ton adresse IP ne sont transmises à Open-Meteo.</p>
@@ -171,7 +188,7 @@
     <p>Tu peux accéder à tes données, les rectifier, les effacer, les récupérer (portabilité), retirer ton consentement ou t'opposer à un traitement :</p>
     <ul>
       <li>directement sur la page « <a href="/sessions">Mes sessions</a> » : téléchargement au format JSON et suppression de toutes tes sessions ;</li>
-      <li>ou en écrivant à <span class="todo">[ADRESSE E-MAIL]</span>, en indiquant l'identifiant affiché dans ton fichier JSON.</li>
+      <li>ou en écrivant à <a href="mailto:kaffelahmed1@gmail.com">kaffelahmed1@gmail.com</a>, en indiquant l'identifiant affiché dans ton fichier JSON.</li>
     </ul>
     <p>Tu peux aussi adresser une réclamation à la CNIL (cnil.fr).</p>
 

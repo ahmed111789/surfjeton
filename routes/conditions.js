@@ -28,7 +28,7 @@ function tideFrom(hourly, nowIso) {
   return { times, levels, next };
 }
 
-async function live(spot) {
+export async function live(spot) {
   const [f, m] = await Promise.all([
     getJson(`https://api.open-meteo.com/v1/forecast?latitude=${spot.lat}&longitude=${spot.lng}`
       + '&current=temperature_2m,wind_speed_10m,wind_direction_10m,weather_code&hourly=precipitation&past_hours=48&forecast_hours=1&timezone=Europe%2FParis'),
@@ -46,7 +46,7 @@ async function live(spot) {
   };
 }
 
-function simulated() {
+export function simulated() {
   const levels = Array.from({ length: 25 }, (_, i) => round(1.6 * Math.sin(((i + 2) / 12.4) * 2 * Math.PI), 2));
   const now = new Date();
   const times = levels.map((_, i) => `${String((now.getHours() + i) % 24).padStart(2, '0')}:00`);
