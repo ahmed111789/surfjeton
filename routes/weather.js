@@ -36,8 +36,10 @@ function grid(BOUNDS) {
   return pts;
 }
 
-async function fetchJson(url) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+async function fetchJson(url, retry = true) {
+  // Une seconde tentative si Open-Meteo tarde ou refuse ponctuellement.
+  const res = await fetch(url, { signal: AbortSignal.timeout(9000) }).catch((err) => (retry ? null : Promise.reject(err)));
+  if (!res || (!res.ok && retry && res.status >= 429)) return fetchJson(url, false);
   if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text()).slice(0, 160)}`);
   const data = await res.json();
   return Array.isArray(data) ? data : [data];

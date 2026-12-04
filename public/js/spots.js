@@ -54,9 +54,11 @@ async function setLayer(name) {
     L = L || await import('./layers.js');
     weather = await L.loadWeather(viewBounds());
   } catch {
-    weatherSource.textContent = 'Météo indisponible pour le moment.';
-    return;
+    // On garde la météo déjà affichée plutôt que de tout effacer.
+    weatherSource.textContent = 'Météo indisponible pour cette zone pour le moment.';
+    if (!weather || !L) return;
   }
+  if (layer !== name) return; // un autre calque a été choisi entre-temps
   const info = L.LAYERS[name];
   await L.renderHeat(map, weather, name);
   if (name === 'wind') wind = L.createWind(map, weather);
