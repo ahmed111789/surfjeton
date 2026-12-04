@@ -10,7 +10,7 @@ Analyseur : `node .claude/skills/greenskill-analyser/scripts/scan.mjs . --min=wa
 | | Élevés 🔴 | Moyens 🟠 | Mineurs 🔵 | Exceptions justifiées |
 |---|---|---|---|---|
 | Avant | 6 | 3 | 7 | 0 |
-| Après | 0 | 0 | 7 | 5 |
+| Après | 0 | 0 | 7 | 7 |
 
 ## Corrections et mesures
 
@@ -31,7 +31,7 @@ carte + calques, Data Detective — aucune erreur console, tas JS entre 2,6 et 3
 
 | Règle | Fichier | Raison |
 |---|---|---|
-| G05 | `lib/blobdb.js` | rejeu du journal après conflit de sauvegarde : l'ordre des écritures doit être conservé |
+| G05 | `lib/blobdb.js` (×3) | rejeu des journaux des autres instances dans l'ordre d'écriture (les téléchargements, eux, sont parallèles) ; nouvelle tentative d'un envoi échoué |
 | G05 | `lib/db.js` | repli pour un pilote sans envoi groupé, jamais utilisé par les pilotes actuels |
 | G05 | `scripts/seed.js` | 5 paquets au total, en série pour ne pas saturer la connexion |
 | G10 | `public/js/surftok.js` | une recherche par clic sur le bouton son, pas dans une boucle |
