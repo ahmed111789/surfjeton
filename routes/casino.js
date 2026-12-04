@@ -2,6 +2,7 @@ import { randomUUID, randomInt, randomBytes, createCipheriv, createDecipheriv, c
 import { query } from '../lib/db.js';
 import { send, readJson, deviceIdFrom, methodNotAllowed, handleError, isUuid } from '../lib/http.js';
 import { findSpot } from '../lib/spots.js';
+import { currentUser } from '../lib/users.js';
 import { live, simulated } from './conditions.js';
 import { rng, makeSet, features, predict, localPlay } from '../public/js/lineup-core.js';
 import { MODEL } from '../public/js/lineup-model.js';
@@ -16,6 +17,8 @@ import { MODEL } from '../public/js/lineup-model.js';
 const WELCOME = 100;
 const MAX_BET = 200;
 const TIP_COST = 2;
+const DAILY = 100; // jetons offerts chaque jour
+const TODAY = `(now() AT TIME ZONE 'Europe/Paris')::date`;
 const RETENTION = '3 months';
 const fail = (message, status = 422) => Object.assign(new Error(message), { status });
 
@@ -65,11 +68,32 @@ async function walletOf(device) {
        (SELECT COUNT(*)::int FROM sessions WHERE device_id = $1) AS sessions,
        (SELECT COUNT(*)::int FROM health_reports WHERE device_id = $1) AS health,
        (SELECT COUNT(*)::int FROM spot_confirmations WHERE device_id = $1) AS confirmations,
-       (SELECT COALESCE(SUM(payout - amount - tips), 0)::int FROM lineup_games WHERE device_id = $1) AS games`,
+       (SELECT COALESCE(SUM(payout - amount - tips), 0)::int FROM lineup_games WHERE device_id = $1) AS games,
+       (SELECT COUNT(*)::int FROM lineup_daily WHERE device_id = $1) AS days`,
     [device]
   );
   const earned = b.sessions * 10 + b.health * 5 + b.confirmations * 5;
-  return { balance: WELCOME + earned + b.games, earned };
+  return { balance: WELCOME + earned + b.games + b.days * DAILY, earned, daily: b.days * DAILY };
+}
+
+// 100 jetons offerts une fois par jour. On lit d'abord : une seule écriture par appareil et par jour.
+async function claimDaily(device) {
+  const [has] = await query(`SELECT 1 FROM lineup_daily WHERE device_id = $1 AND day = ${TODAY}`, [device]);
+  if (has) return false;
+  const rows = await query(`INSERT INTO lineup_daily (device_id, day) VALUES ($1, ${TODAY}) ON CONFLICT DO NOTHING RETURNING day`, [device]);
+  return rows.length > 0;
+}
+
+// Classement de la semaine : seulement les joueurs connectés à un compte, sous leur pseudo.
+function leaderboard() {
+  return query(
+    `SELECT u.pseudo, u.influencer, SUM(g.payout - g.amount - g.tips)::int AS net,
+            COUNT(*)::int AS games, ROUND(MAX(g.ridden)::numeric, 1)::float8 AS best
+     FROM lineup_games g JOIN users u ON u.id = g.user_id
+     WHERE g.created_at > now() - interval '7 days'
+     GROUP BY u.id, u.pseudo, u.influencer
+     ORDER BY net DESC, best DESC LIMIT 10`
+  );
 }
 
 function view(game, extra = {}) {
@@ -97,9 +121,9 @@ async function finish(game, ridden, status) {
   Object.assign(game, { status, ridden, payout });
   // Une seule écriture par série ; un ticket déjà joué ne peut pas être encaissé deux fois.
   const saved = await query(
-    `INSERT INTO lineup_games (id, device_id, spot_id, amount, hs, period, waves, pos, tips, status, ridden, local_height, payout)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) ON CONFLICT (id) DO NOTHING RETURNING id`,
-    [game.id, game.device, game.spot_id, game.amount, game.hs, game.period, game.waves, game.pos, game.tips, status, ridden, local.height, payout]
+    `INSERT INTO lineup_games (id, device_id, user_id, spot_id, amount, hs, period, waves, pos, tips, status, ridden, local_height, payout)
+     VALUES ($1, $2, $14, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) ON CONFLICT (id) DO NOTHING RETURNING id`,
+    [game.id, game.device, game.spot_id, game.amount, game.hs, game.period, game.waves, game.pos, game.tips, status, ridden, local.height, payout, game.user]
   );
   if (!saved.length) throw fail('Cette série est déjà terminée.', 409);
   return view(game, { local: { waves: set, index: local.index, height: local.height } });
@@ -112,9 +136,12 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const out = {
         rules: { welcome: WELCOME, maxBet: MAX_BET, tipCost: TIP_COST, perSession: 10, perHealth: 5, perConfirmation: 5 },
-        model: { accuracy: MODEL.accuracy, baseline: MODEL.baseline, trainedOn: MODEL.trainedOn }
+        model: { accuracy: MODEL.accuracy, baseline: MODEL.baseline, trainedOn: MODEL.trainedOn },
+        dailyAmount: DAILY,
+        leaderboard: await leaderboard()
       };
       if (device) {
+        out.dailyClaimed = await claimDaily(device);
         const [wallet, history] = await Promise.all([
           walletOf(device),
           query(
@@ -137,14 +164,16 @@ export default async function handler(req, res) {
       if (!spot) throw fail('Spot inconnu');
       const amount = Math.floor(Number(body.amount));
       if (!Number.isFinite(amount) || amount < 1 || amount > MAX_BET) throw fail(`Mise entre 1 et ${MAX_BET} jetons.`);
-      const [{ balance }, swell] = await Promise.all([walletOf(device), swellOf(spot)]);
+      const dailyClaimed = await claimDaily(device);
+      const [{ balance }, swell, user] = await Promise.all([walletOf(device), swellOf(spot), currentUser(req).catch(() => null)]);
       if (amount > balance) throw fail(`Pas assez de jetons (il t’en reste ${balance}).`);
       const game = {
-        id: randomUUID(), device, t: Date.now(), spot_id: spot.id, amount, hs: swell.hs, period: swell.period,
+        id: randomUUID(), device, user: user?.id || null, t: Date.now(), spot_id: spot.id, amount, hs: swell.hs, period: swell.period,
         waves: makeSet(swell.hs, swell.period, rng(randomInt(2 ** 31))), pos: 0, tips: 0, status: 'en_cours'
       };
       await query(`DELETE FROM lineup_games WHERE created_at < now() - interval '${RETENTION}'`);
-      return send(res, 201, view(game, { source: swell.source }));
+      await query(`DELETE FROM lineup_daily WHERE day < ${TODAY} - interval '${RETENTION}'`);
+      return send(res, 201, view(game, { source: swell.source, dailyClaimed, dailyAmount: DAILY }));
     }
 
     const game = unseal(body.ticket, device);
@@ -166,7 +195,7 @@ export default async function handler(req, res) {
       if (balance - game.amount - game.tips < TIP_COST) throw fail('Pas assez de jetons pour un tuyau.');
       game.tips += TIP_COST;
       const p = predict(MODEL, features(game.waves.slice(0, game.pos + 1), game.hs, game.period));
-      return send(res, 200, view(game, { tip: Math.round(p * 100) }));
+      return send(res, 200, view(game, { tip: Math.min(99, Math.max(1, Math.round(p * 100))) }));
     }
 
     throw fail('Action inconnue', 400);

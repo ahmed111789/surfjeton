@@ -79,6 +79,7 @@ export default async function handler(req, res) {
       const clips = await query('SELECT video_url, poster_url FROM clips WHERE user_id = $1', [user.id]);
       await deleteFiles(clips.flatMap((c) => [c.video_url, c.poster_url]));
       await query('DELETE FROM friendships WHERE user_a = $1 OR user_b = $1', [user.id]);
+      await query('UPDATE lineup_games SET user_id = NULL WHERE user_id = $1', [user.id]); // sort du classement
       await query('UPDATE sessions SET user_id = NULL WHERE user_id = $1', [user.id]);
       await query('DELETE FROM users WHERE id = $1', [user.id]); // clips, likes et signalements suivent (cascade)
       return send(res, 200, { deleted: true }, { 'Set-Cookie': clearUserCookie(req) });

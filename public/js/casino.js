@@ -36,6 +36,8 @@ function showWave() {
   wave.classList.add('arrive');
   bars($('track'), game.seen, { mark: game.pos, hidden: 2, scale: Math.max(game.hs * 1.8, ...game.seen) });
   $('gauge').hidden = true;
+  $('local-says').textContent = 'Le local t’observe en silence. Il jouera sa série avec son réseau de neurones.';
+  $('local-caption').textContent = 'Besoin d’un avis ? Il ne parle que contre 2 jetons.';
   sound.play('tick');
 }
 
@@ -76,7 +78,11 @@ async function act(action) {
     if (action === 'tip') {
       $('gauge').hidden = false;
       $('gauge-fill').style.setProperty('--p', r.tip / 100);
-      $('gauge-text').textContent = `Coach IA : ${r.tip} % de chances qu’une plus grosse arrive encore. ${r.tip >= 50 ? 'J’attendrais.' : 'Je la prendrais.'}`;
+      $('local-says').textContent = r.tip >= 50
+        ? `« À ${r.tip} %, une plus grosse arrive encore. Moi, j’attendrais. »`
+        : `« Seulement ${r.tip} % de chances qu’une plus grosse arrive. Prends-la ! »`;
+      $('local-caption').textContent = 'Probabilité calculée par son réseau de neurones (−2 jetons).';
+      sound.play('chip');
       loadWallet();
     } else showWave();
   } catch (err) {
@@ -108,6 +114,7 @@ $('start-form').addEventListener('submit', async (e) => {
     $('game').hidden = false;
     $('swell').textContent = `Houle du jour à ${spotName(game.spot)} : ${m(game.hs)}, période ${game.period} s (${game.source}). Mise : ${game.amount} jetons.`;
     showStatus($('status'), '', 'info');
+    if (game.dailyClaimed) dailyToast(game.dailyAmount);
     showWave();
     loadWallet();
   } catch (err) {
@@ -127,11 +134,27 @@ document.querySelector('.chip-picks').addEventListener('click', (e) => {
   if (b.dataset.all) document.dispatchEvent(new CustomEvent('sj:allin'));
 });
 
+function dailyToast(amount) {
+  const t = $('daily-toast');
+  t.textContent = `🎁 +${amount} jetons du jour ! Reviens demain pour les suivants.`;
+  t.hidden = false;
+  sound.play('win');
+  document.dispatchEvent(new CustomEvent('sj:allin'));
+}
+
 async function loadWallet() {
   try {
     const d = await api('/api/casino');
     maxBet = d.rules.maxBet;
-    const balance = d.wallet ? d.wallet.balance : d.rules.welcome;
+    const balance = d.wallet ? d.wallet.balance : d.rules.welcome + d.dailyAmount;
+    if (d.dailyClaimed) dailyToast(d.dailyAmount);
+    const board = d.leaderboard || [];
+    $('leaderboard').replaceChildren(...(board.length ? board.map((p, i) => el('li', {},
+      el('span', { class: 'rank' }, ['🥇', '🥈', '🥉'][i] || `${i + 1}`),
+      el('strong', {}, `${p.pseudo}${p.influencer ? ' ⭐' : ''}`),
+      el('span', { class: p.net < 0 ? 'net neg' : 'net' }, `${p.net > 0 ? '+' : ''}${p.net} jetons`),
+      el('span', { class: 'small' }, ` · ${p.games} série${p.games > 1 ? 's' : ''} · record ${p.best ? m(p.best) : '—'}`)))
+      : [el('li', { class: 'empty' }, 'Personne cette semaine : connecte-toi et prends la première place !')]));
     $('balance').textContent = balance;
     $('amount').max = Math.max(1, Math.min(maxBet, balance));
     $('ai-acc').textContent = `${String(d.model.accuracy).replace('.', ',')} %`;

@@ -119,6 +119,7 @@ export default async function handler(req, res) {
       await query('DELETE FROM health_reports WHERE device_id = $1', [device]);
       await query('DELETE FROM spot_confirmations WHERE device_id = $1', [device]);
       await query('DELETE FROM lineup_games WHERE device_id = $1', [device]);
+      await query('DELETE FROM lineup_daily WHERE device_id = $1', [device]);
       await query('UPDATE custom_spots SET created_by = NULL WHERE created_by = $1', [device]);
       return send(res, 200, { deleted: rows.length });
     }
