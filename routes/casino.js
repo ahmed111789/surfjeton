@@ -1,111 +1,173 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomInt } from 'node:crypto';
 import { query } from '../lib/db.js';
-import { send, readJson, deviceIdFrom, methodNotAllowed, handleError } from '../lib/http.js';
-import { oddsFor, winnerOf, parisDay } from '../lib/croupier.js';
+import { send, readJson, deviceIdFrom, methodNotAllowed, handleError, isUuid } from '../lib/http.js';
+import { findSpot } from '../lib/spots.js';
+import { live, simulated } from './conditions.js';
+import { rng, makeSet, features, predict, localPlay } from '../public/js/lineup-core.js';
+import { MODEL } from '../public/js/lineup-model.js';
 
-// La Roue des Spots : on parie des jetons (sans aucune valeur) sur le spot le mieux noté demain.
-// Les jetons se gagnent en aidant : session notée, symptômes déclarés, spot confirmé.
+// Le Line-up : un blackjack de vagues. Les vagues d'une série arrivent une à une ;
+// on prend celle-ci ou on attend une plus grosse, au risque que la série se termine.
+// La partie se joue sur le serveur : le navigateur ne connaît jamais les vagues à venir.
 
 const WELCOME = 100;
-const MAX_BET = 500;
+const MAX_BET = 200;
+const TIP_COST = 2;
+const BLUFF = 0.3; // le local ment une fois sur trois
 const RETENTION = '3 months';
 const fail = (message, status = 422) => Object.assign(new Error(message), { status });
 
-async function balanceOf(device) {
+// Houle du spot, gardée 15 minutes en mémoire pour ne pas rappeler Open-Meteo à chaque partie.
+const swellCache = new Map();
+async function swellOf(spot) {
+  const hit = swellCache.get(spot.id);
+  if (hit && Date.now() - hit.at < 15 * 60_000) return hit;
+  let c = null;
+  try { c = await live(spot); } catch { c = process.env.WEATHER_DEMO ? simulated() : null; }
+  const swell = {
+    hs: c?.waves?.h ?? 1.2,
+    period: c?.waves?.period ?? 10,
+    source: c?.waves?.h != null ? c.source : 'valeurs moyennes',
+    at: Date.now()
+  };
+  swellCache.set(spot.id, swell);
+  return swell;
+}
+
+async function walletOf(device) {
   const [b] = await query(
     `SELECT
        (SELECT COUNT(*)::int FROM sessions WHERE device_id = $1) AS sessions,
        (SELECT COUNT(*)::int FROM health_reports WHERE device_id = $1) AS health,
        (SELECT COUNT(*)::int FROM spot_confirmations WHERE device_id = $1) AS confirmations,
-       (SELECT COALESCE(SUM(payout - amount), 0)::int FROM casino_bets WHERE device_id = $1 AND status <> 'en_cours') AS results,
-       (SELECT COALESCE(SUM(amount), 0)::int FROM casino_bets WHERE device_id = $1 AND status = 'en_cours') AS staked`,
+       (SELECT COALESCE(SUM(payout - amount - tips), 0)::int FROM lineup_games WHERE device_id = $1) AS games`,
     [device]
   );
   const earned = b.sessions * 10 + b.health * 5 + b.confirmations * 5;
-  return { balance: WELCOME + earned + b.results - b.staked, earned, staked: b.staked, ...b };
+  return { balance: WELCOME + earned + b.games, earned };
 }
 
-// Règlement des paris des jours passés, au moment où le joueur revient.
-async function settle(device) {
-  const due = await query(
-    `SELECT DISTINCT target_day::text AS day FROM casino_bets
-     WHERE device_id = $1 AND status = 'en_cours' AND target_day < $2`,
-    [device, parisDay()]
+// Ce que dit le local après la vague courante : son réseau, parfois retourné (bluff).
+function talk(game) {
+  const p = predict(MODEL, features(game.waves.slice(0, game.pos + 1), game.hs, game.period));
+  const honest = p >= 0.5 ? 'wait' : 'take';
+  const says = Math.random() < BLUFF ? (honest === 'wait' ? 'take' : 'wait') : honest;
+  return says === 'wait'
+    ? ['Moi, j’attendrais la suivante…', 'Garde ta place, ça monte au large.', 'Pas celle-là, crois-moi.'][game.pos % 3]
+    : ['Prends-la, c’est la bonne !', 'Rame, rame, elle est pour toi !', 'Si tu la laisses, tu le regretteras.'][game.pos % 3];
+}
+
+function view(game, extra = {}) {
+  const done = game.status !== 'en_cours';
+  return {
+    id: game.id,
+    spot: game.spot_id,
+    hs: game.hs,
+    period: game.period,
+    pos: game.pos,
+    seen: game.waves.slice(0, game.pos + 1),
+    status: game.status,
+    amount: game.amount,
+    tips: game.tips,
+    ...(done ? { waves: game.waves, ridden: game.ridden, payout: game.payout } : { local_says: talk(game) }),
+    ...extra
+  };
+}
+
+async function load(device, id) {
+  if (!isUuid(id)) throw fail('Partie inconnue', 404);
+  const [g] = await query('SELECT id, spot_id, amount, hs, period, waves, pos, tips, status FROM lineup_games WHERE id = $1 AND device_id = $2', [id, device]);
+  if (!g) throw fail('Partie inconnue', 404);
+  if (g.status !== 'en_cours') throw fail('Cette série est terminée.', 409);
+  return { ...g, waves: g.waves.map(Number), hs: Number(g.hs), period: Number(g.period) };
+}
+
+// Fin de série : le local surfe sa propre série (même houle) avec son réseau.
+async function finish(game, ridden, status) {
+  const set = makeSet(game.hs, game.period, rng(randomInt(2 ** 31)));
+  const local = localPlay(set, game.hs, game.period, MODEL);
+  const payout = ridden > local.height ? game.amount * 2 : ridden === local.height ? game.amount : 0;
+  Object.assign(game, { status, ridden, payout });
+  await query(
+    'UPDATE lineup_games SET status = $2, ridden = $3, local_height = $4, payout = $5, pos = $6 WHERE id = $1',
+    [game.id, status, ridden, local.height, payout, game.pos]
   );
-  for (const { day } of due) {
-    const w = await winnerOf(day);
-    if (!w) {
-      // Personne n'a noté de session ce jour-là : mise rendue.
-      await query(`UPDATE casino_bets SET status = 'rembourse', payout = amount WHERE device_id = $1 AND target_day = $2 AND status = 'en_cours'`, [device, day]);
-    } else {
-      await query(
-        `UPDATE casino_bets SET status = CASE WHEN spot_id = $3 THEN 'gagne' ELSE 'perdu' END,
-                payout = CASE WHEN spot_id = $3 THEN ROUND(amount * odds)::int ELSE 0 END
-         WHERE device_id = $1 AND target_day = $2 AND status = 'en_cours'`,
-        [device, day, w.spot_id]
-      );
-    }
-  }
-}
-
-async function state(device, token) {
-  const target = parisDay(1);
-  const yesterday = parisDay(-1);
-  const [odds, past, winner] = await Promise.all([
-    oddsFor(target, token),
-    query('SELECT payload FROM casino_days WHERE day = $1', [yesterday]),
-    winnerOf(yesterday)
-  ]);
-  // Data Detective du croupier : le favori d'hier comparé au spot vraiment le mieux noté.
-  let review = null;
-  if (past[0]) {
-    const p = typeof past[0].payload === 'string' ? JSON.parse(past[0].payload) : past[0].payload;
-    const fav = [...p.table].filter((t) => !t.closed).sort((a, b) => b.p - a.p)[0];
-    review = { day: yesterday, favorite: fav?.id || null, winner: winner?.spot_id || null, avg: winner?.avg ?? null, source: p.source };
-  }
-  const out = { target, odds, review, rules: { welcome: WELCOME, perSession: 10, perHealth: 5, perConfirmation: 5, maxBet: MAX_BET } };
-  if (device) {
-    await settle(device);
-    const [wallet, bets] = await Promise.all([
-      balanceOf(device),
-      query(
-        `SELECT id, spot_id, target_day::text AS day, amount, odds::float8 AS odds, status, payout
-         FROM casino_bets WHERE device_id = $1 ORDER BY created_at DESC LIMIT 20`,
-        [device]
-      )
-    ]);
-    Object.assign(out, { wallet, bets });
-  }
-  return out;
+  return view(game, { local: { waves: set, index: local.index, height: local.height } });
 }
 
 export default async function handler(req, res) {
   try {
     const device = deviceIdFrom(req);
-    const token = req.headers['x-vercel-oidc-token'];
-    if (req.method === 'GET') return send(res, 200, await state(device, token));
 
-    if (req.method === 'POST') {
-      if (!device) throw fail('Appareil inconnu', 400);
-      const { spot, amount } = await readJson(req);
-      const stake = Math.floor(Number(amount));
-      if (!Number.isFinite(stake) || stake < 1 || stake > MAX_BET) throw fail(`Mise entre 1 et ${MAX_BET} jetons.`);
-      const target = parisDay(1);
-      const line = (await oddsFor(target, token)).table.find((t) => t.id === spot);
-      if (!line) throw fail('Spot inconnu');
-      if (line.closed) throw fail('Table fermée : des symptômes ont été signalés récemment sur ce spot.');
-      await settle(device);
-      const { balance } = await balanceOf(device);
-      if (stake > balance) throw fail(`Pas assez de jetons (il t’en reste ${balance}).`);
-      await query(
-        'INSERT INTO casino_bets (id, device_id, spot_id, target_day, amount, odds) VALUES ($1, $2, $3, $4, $5, $6)',
-        [randomUUID(), device, spot, target, stake, line.odds]
-      );
-      await query(`DELETE FROM casino_bets WHERE created_at < now() - interval '${RETENTION}'`);
-      return send(res, 201, await state(device, token));
+    if (req.method === 'GET') {
+      const out = {
+        rules: { welcome: WELCOME, maxBet: MAX_BET, tipCost: TIP_COST, perSession: 10, perHealth: 5, perConfirmation: 5 },
+        model: { accuracy: MODEL.accuracy, baseline: MODEL.baseline, trainedOn: MODEL.trainedOn }
+      };
+      if (device) {
+        const [wallet, history] = await Promise.all([
+          walletOf(device),
+          query(
+            `SELECT spot_id, amount, status, ridden, local_height, payout, created_at
+             FROM lineup_games WHERE device_id = $1 AND status <> 'en_cours' ORDER BY created_at DESC LIMIT 8`,
+            [device]
+          )
+        ]);
+        Object.assign(out, { wallet, history });
+      }
+      return send(res, 200, out);
     }
 
-    return methodNotAllowed(res, ['GET', 'POST']);
+    if (req.method !== 'POST') return methodNotAllowed(res, ['GET', 'POST']);
+    if (!device) throw fail('Appareil inconnu', 400);
+    const body = await readJson(req);
+
+    if (body.action === 'start') {
+      const spot = await findSpot(body.spot);
+      if (!spot) throw fail('Spot inconnu');
+      const amount = Math.floor(Number(body.amount));
+      if (!Number.isFinite(amount) || amount < 1 || amount > MAX_BET) throw fail(`Mise entre 1 et ${MAX_BET} jetons.`);
+      // Une série abandonnée en cours de route est perdue.
+      await query(`UPDATE lineup_games SET status = 'abandon' WHERE device_id = $1 AND status = 'en_cours'`, [device]);
+      const [{ balance }, swell] = await Promise.all([walletOf(device), swellOf(spot)]);
+      if (amount > balance) throw fail(`Pas assez de jetons (il t’en reste ${balance}).`);
+      const game = {
+        id: randomUUID(), spot_id: spot.id, amount, hs: swell.hs, period: swell.period,
+        waves: makeSet(swell.hs, swell.period, rng(randomInt(2 ** 31))), pos: 0, tips: 0, status: 'en_cours'
+      };
+      await query(
+        'INSERT INTO lineup_games (id, device_id, spot_id, amount, hs, period, waves) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+        [game.id, device, spot.id, amount, game.hs, game.period, game.waves]
+      );
+      await query(`DELETE FROM lineup_games WHERE created_at < now() - interval '${RETENTION}'`);
+      return send(res, 201, view(game, { source: swell.source }));
+    }
+
+    const game = await load(device, body.id);
+
+    if (body.action === 'wait') {
+      game.pos += 1;
+      if (game.pos >= game.waves.length) {
+        game.pos = game.waves.length - 1;
+        return send(res, 200, await finish(game, 0, 'rate'));
+      }
+      await query('UPDATE lineup_games SET pos = $2 WHERE id = $1', [game.id, game.pos]);
+      return send(res, 200, view(game));
+    }
+
+    if (body.action === 'take') return send(res, 200, await finish(game, game.waves[game.pos], 'surfe'));
+
+    if (body.action === 'tip') {
+      // Le tuyau du coach : la vraie sortie du réseau, sans bluff, contre 2 jetons.
+      const { balance } = await walletOf(device);
+      if (balance < TIP_COST) throw fail('Pas assez de jetons pour un tuyau.');
+      game.tips += TIP_COST;
+      await query('UPDATE lineup_games SET tips = $2 WHERE id = $1', [game.id, game.tips]);
+      const p = predict(MODEL, features(game.waves.slice(0, game.pos + 1), game.hs, game.period));
+      return send(res, 200, view(game, { tip: Math.round(p * 100) }));
+    }
+
+    throw fail('Action inconnue', 400);
   } catch (err) {
     return handleError(res, err);
   }

@@ -26,6 +26,17 @@ Le surfeur note sa session en quelques secondes (spot, horaires, fréquentation,
 - PostgreSQL : Neon si `DATABASE_URL` est défini ; sinon PGlite (PostgreSQL embarqué) dont la sauvegarde est chiffrée en AES-256-GCM dans Vercel Blob (Paris). En local : PGlite en mémoire.
 - Aucune ressource externe : police, images et scripts sont servis par le site (CSP `default-src 'self'`).
 
+## Le Line-up (défi « All in sur l'expérience utilisateur »)
+
+Blackjack des vagues : les vagues d'une série, générées à partir de la houle réelle du spot, arrivent une à une ;
+on prend celle-ci ou on attend la suivante. L'adversaire (le local) et le coach utilisent un réseau de neurones
+6 → 8 → 1 de 622 octets, écrit sans bibliothèque.
+
+```bash
+node scripts/train-lineup.mjs   # entraîne le réseau (< 1 s) et écrit public/js/lineup-model.js
+node scripts/bench-lineup.mjs   # compare le réseau à des stratégies simples sur 20 000 séries
+```
+
 ## GreenSkill (analyse de sobriété)
 
 Skill dans `.claude/skills/greenskill-analyser` : se déclenche quand on demande de réduire la consommation

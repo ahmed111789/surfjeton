@@ -611,13 +611,6 @@ main > .card:nth-of-type(n+3) { content-visibility: auto; contain-intrinsic-size
 .chip-stack span:nth-child(2) { top: -5px; } .chip-stack span:nth-child(3) { top: -10px; }
 .casino-table { background: radial-gradient(circle at 50% 30%, #166534, #0b3d2e 70%); color: #fff; }
 .casino-table h2, .casino-table legend { color: #fff; }
-.wheel-wrap { position: relative; width: min(320px, 80vw); margin: 1rem auto; }
-.wheel { width: 100%; height: auto; display: block; filter: drop-shadow(0 10px 18px rgb(0 0 0 / 40%)); }
-.wheel path { stroke: #fff; stroke-width: 1.2; }
-.wheel text { fill: #fff; font: 600 8px var(--display); text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
-.wheel .hub { fill: var(--sun); stroke: #b45309; stroke-width: 3; }
-#wheel-rot { transform-origin: 0 0; will-change: transform; }
-.wheel-pointer { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); color: var(--sun); font-size: 2rem; text-shadow: 0 2px 4px rgb(0 0 0 / 50%); }
 .croupier { display: flex; gap: .8rem; align-items: flex-start; margin: 1rem 0; padding: .9rem 1rem; border-radius: 16px; background: rgb(255 255 255 / 10%); }
 .croupier-face { font-size: 2rem; line-height: 1; }
 .croupier blockquote { margin: 0; font-style: italic; flex: 1; }
@@ -631,13 +624,32 @@ main > .card:nth-of-type(n+3) { content-visibility: auto; contain-intrinsic-size
 .chip-btn:hover { transform: translateY(-3px) rotate(-12deg); }
 .chip-btn.all-in { border-radius: 999px; padding: 0 1.1rem; background: var(--sun); box-shadow: none; color: var(--ink); text-shadow: none; }
 .casino-table .status { color: #fff; }
-.odds-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
-.odds-table th, .odds-table td { padding: .45rem .5rem; border-bottom: 1px solid rgb(10 79 110 / 15%); text-align: left; }
-.odds-table .why { display: block; font-weight: 400; font-size: .82rem; color: var(--muted); text-transform: none; letter-spacing: 0; }
-.odds-table tr.closed { opacity: .55; text-decoration: line-through; }
 .table-scroll { overflow-x: auto; }
-.bet.gagne strong { color: var(--ok); } .bet.perdu strong { color: var(--coral); }
 .responsible { text-align: center; color: var(--muted); }
+
+/* Le Line-up */
+.lineup-sea { border-radius: 18px; overflow: hidden; background: linear-gradient(#7dd3fc, #0369a1 70%); margin: .6rem 0; }
+.lineup-svg { display: block; width: 100%; height: auto; }
+.big-wave { transform-origin: 140px 150px; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.big-wave path { fill: #0e7490; stroke: #e0f2fe; stroke-width: 3; }
+.big-wave.arrive { animation: wave-in .7s ease-out; }
+@keyframes wave-in { from { translate: 120px 0; opacity: .3; } }
+.me ellipse { fill: #ff7a59; } .me circle { fill: #0b2a3c; }
+.wave-now { display: flex; justify-content: space-between; align-items: baseline; margin: .2rem 0; }
+.wave-now strong { font-family: var(--display); font-size: 2.6rem; color: var(--sun); }
+.set-track { list-style: none; display: flex; align-items: flex-end; gap: .4rem; height: 110px; padding: 0; margin: .4rem 0 .8rem; }
+.set-track li { flex: 1; max-width: 54px; height: var(--h); min-height: 22px; border-radius: 8px 8px 3px 3px; background: rgb(255 255 255 / 35%); position: relative; }
+.set-track li span { position: absolute; bottom: 100%; left: 0; right: 0; text-align: center; font-size: .72rem; white-space: nowrap; }
+.set-track li.ridden { background: var(--sun); }
+.set-track li.unknown { background: transparent; border: 2px dashed rgb(255 255 255 / 45%); }
+.card:not(.casino-table) .set-track li { background: rgb(10 79 110 / 25%); }
+.lineup-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.lineup-actions #tip { grid-column: 1 / -1; }
+.gauge { margin-top: .8rem; }
+.gauge-bar { height: 14px; border-radius: 99px; background: rgb(255 255 255 / 20%); overflow: hidden; }
+.gauge-bar span { display: block; height: 100%; transform: scaleX(var(--p, 0)); transform-origin: left; background: linear-gradient(90deg, var(--sun), #f97316); transition: transform .5s; }
+#result h3 { color: var(--sun); font-size: 1.5rem; margin: 0 0 .3rem; }
+#result .small { margin: .6rem 0 0; opacity: .85; }
 
 /* Pluie de jetons (« all in ») : animation transform uniquement, calque retiré après 3 s. */
 .chip-rain { position: fixed; inset: 0; pointer-events: none; z-index: 1000; overflow: hidden; }

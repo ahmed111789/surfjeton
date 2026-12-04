@@ -27,7 +27,7 @@
           <li><a href="/spots">Spots</a></li>
           <li><a href="/log">Noter une session</a></li>
           <li><a href="/surftok">SurfTok</a></li>
-          <li><a href="/casino">🎰 Roue</a></li>
+          <li><a href="/casino">🎰 Line-up</a></li>
           <li><a href="/sessions">Mes sessions</a></li>
           <li><a href="/compte">Compte</a></li>
         </ul>
@@ -65,6 +65,7 @@
             <tr><td>Spots : carte, vent animé, fiche ouverte</td><td class="num">78,3 Mo</td><td class="num">2,3 Mo</td><td class="num">51 Ko</td><td class="num">124 Ko</td></tr>
             <tr><td>SurfTok : vidéo en lecture, 3 clips défilés</td><td class="num">84,3 Mo</td><td class="num">1,0 Mo</td><td class="num">27 Ko</td><td class="num">≈ 2 Mo par clip</td></tr>
             <tr><td>Mes sessions</td><td class="num">54,6 Mo</td><td class="num">0,7 Mo</td><td class="num">20 Ko</td><td class="num">92 Ko</td></tr>
+            <tr><td>Le Line-up : au repos / après 10 séries jouées</td><td class="num">62,5 / 78,8 Mo</td><td class="num">1,9 Mo</td><td class="num">23 Ko</td><td class="num">96 Ko</td></tr>
             <tr><td>Statistiques</td><td class="num">58,8 Mo</td><td class="num">0,8 Mo</td><td class="num">15 Ko</td><td class="num">85 Ko</td></tr>
           </tbody>
         </table>
@@ -110,6 +111,34 @@
         <li><strong>Animation en pause</strong> quand la carte sort de l'écran (<code>IntersectionObserver</code>) ou que l'onglet est caché, et remplacée par des flèches fixes si « réduire les animations » est activé.</li>
         <li><strong>Code chargé à la demande.</strong> Le module des calques météo et le panneau de vérification ne sont téléchargés qu'au premier usage (<code>import()</code> dynamique).</li>
       </ol>
+    </section>
+
+    <section class="card" aria-labelledby="ai-title">
+      <h2 id="ai-title">Une IA en moins d'1 Ko : le réseau du Line-up</h2>
+      <p>Le jeu du Line-up a besoin d'une IA qui décide, après chaque vague, s'il vaut mieux la prendre ou attendre. Plutôt qu'une bibliothèque d'IA (TensorFlow.js pèse plus de 1 Mo et réserve des dizaines de Mo de mémoire) ou un service distant, nous avons écrit et entraîné notre propre réseau de neurones, le plus petit possible.</p>
+      <ol class="tricks">
+        <li><strong>Un réseau minuscule : 6 entrées → 8 neurones → 1 sortie.</strong> 65 poids en tout (48 + 8 + 8 + 1). Les entrées : houle du jour, période, rang de la vague, sa taille, la plus grosse déjà passée, la précédente. La sortie : la probabilité qu'une vague plus grosse arrive encore.</li>
+        <li><strong>Entraîné une fois, hors du site.</strong> Le script <code>scripts/train-lineup.mjs</code> l'entraîne en moins d'une seconde (descente de gradient, 60 000 vagues simulées). Seuls les poids, arrondis à 3 décimales, sont publiés : <strong>622 octets</strong>.</li>
+        <li><strong>Aucune bibliothèque.</strong> Le calcul tient en 10 lignes de JavaScript : une soixantaine de multiplications, <code>tanh</code> et une sigmoïde. <strong>0,18 µs</strong> par prédiction. Moteur et poids : 3,1 Ko au total.</li>
+        <li><strong>Rien n'est entraîné ni téléchargé pendant le jeu.</strong> Pas de modèle de plusieurs Mo, pas de WebGL, pas de WebAssembly : le tas JavaScript de la page reste sous 2 Mo.</li>
+        <li><strong>Le même fichier sert au serveur et au navigateur.</strong> Le serveur joue la partie (le navigateur ne connaît jamais les vagues à venir, donc pas de triche possible), sans aucun appel à un service d'IA extérieur.</li>
+      </ol>
+      <h3>Résultats, mesurés sur 20 000 séries jamais vues</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Stratégie</th><th scope="col" class="num">Vague surfée (× houle du jour)</th><th scope="col" class="num">A pris la plus grosse</th><th scope="col" class="num">Série ratée</th></tr></thead>
+          <tbody>
+            <tr><td>Prendre la première vague</td><td class="num">0,55</td><td class="num">10,4 %</td><td class="num">0 %</td></tr>
+            <tr><td>Au hasard</td><td class="num">0,67</td><td class="num">19,3 %</td><td class="num">0 %</td></tr>
+            <tr><td>Toujours la 3ᵉ vague</td><td class="num">0,71</td><td class="num">21,6 %</td><td class="num">0 %</td></tr>
+            <tr><td>Attendre une vague plus grosse que la houle du jour</td><td class="num">0,92</td><td class="num">56,2 %</td><td class="num">28,8 %</td></tr>
+            <tr><td><strong>Notre réseau de 622 octets</strong></td><td class="num"><strong>1,07</strong></td><td class="num"><strong>60,8 %</strong></td><td class="num"><strong>3,5 %</strong></td></tr>
+            <tr><td>Joueur parfait (connaît la série à l'avance)</td><td class="num">1,21</td><td class="num">100 %</td><td class="num">0 %</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Le réseau atteint <strong>88 % du score d'un joueur qui connaîtrait l'avenir</strong>, et rate 8 fois moins de séries que la meilleure règle simple. Il répond juste dans <strong>83,4 %</strong> des cas (contre 56,1 % en répondant toujours la même chose). Mesures reproductibles : <code>node scripts/bench-lineup.mjs</code>.</p>
+      <p class="small">Limite assumée : Open-Meteo donne la houle moyenne heure par heure, pas chaque vague. Les séries sont donc simulées à partir de la houle réelle du spot (loi de Rayleigh et effet de groupe, modèles classiques d'océanographie), et c'est sur ces séries que le réseau apprend.</p>
     </section>
 
     <section class="card" aria-labelledby="global-title">

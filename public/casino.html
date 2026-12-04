@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>La Roue des Spots · SurfJeton</title>
-  <meta name="description" content="Pronostique le meilleur spot de demain avec des jetons sans valeur, cotes calculées par un croupier IA.">
+  <title>Le Line-up · SurfJeton</title>
+  <meta name="description" content="Le blackjack des vagues : prends la vague ou attends la suivante, contre un local guidé par un réseau de neurones.">
   <meta name="theme-color" content="#0b3d5c">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/favicon-32.png" type="image/png">
@@ -27,7 +27,7 @@
           <li><a href="/spots">Spots</a></li>
           <li><a href="/log">Noter une session</a></li>
           <li><a href="/surftok">SurfTok</a></li>
-          <li><a href="/casino">🎰 Roue</a></li>
+          <li><a href="/casino">🎰 Line-up</a></li>
           <li><a href="/sessions">Mes sessions</a></li>
           <li><a href="/compte">Compte</a></li>
         </ul>
@@ -35,8 +35,8 @@
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Passer en mode nuit"><span class="tt-sun" aria-hidden="true">☀️</span><span class="tt-moon" aria-hidden="true">🌙</span></button>
     </div>
     <div class="hero">
-      <h1>La Roue des Spots</h1>
-    <p class="lead">Mise tes jetons sur le spot qui sera le mieux noté par les surfeurs demain. Aucun argent réel : les jetons se gagnent en aidant l'océan.</p>
+      <h1>Le Line-up</h1>
+    <p class="lead">Le blackjack des vagues. Elles arrivent une par une : prends celle-ci, ou attends une plus grosse… avant que la série s'arrête. Des jetons, jamais d'argent.</p>
     </div>
     <div class="waves" aria-hidden="true">
       <svg class="wave w1" viewBox="0 0 2400 140" preserveAspectRatio="none"><path d="M0 60 Q150 26 300 60 T600 60 T900 60 T1200 60 T1500 60 T1800 60 T2100 60 T2400 60 V140 H0Z"/></svg>
@@ -51,32 +51,23 @@
       <h2 id="wallet-title" class="visually-hidden">Tes jetons</h2>
       <div class="chip-stack" aria-hidden="true"><span></span><span></span><span></span></div>
       <p><strong id="balance">—</strong> jetons</p>
-      <p class="small" id="earn">Session notée +10 · symptômes déclarés +5 · spot confirmé +5 · 100 jetons de bienvenue.</p>
+      <p class="small">Tu en gagnes en aidant : session notée +10 · symptômes déclarés +5 · spot confirmé +5. 100 jetons de bienvenue.</p>
       <button type="button" class="btn secondary small" id="sound-toggle" aria-pressed="false">🔇 Son coupé</button>
     </section>
 
-    <section class="card casino-table" aria-labelledby="wheel-title">
-      <h2 id="wheel-title">Pronostic pour <span id="target-day">demain</span></h2>
-      <div class="wheel-wrap">
-        <svg id="wheel" class="wheel" viewBox="-110 -110 220 220" role="img" aria-label="Roue des spots, chaque part est proportionnelle à la chance du spot"></svg>
-        <div class="wheel-pointer" aria-hidden="true">▼</div>
-      </div>
-      <figure class="croupier">
-        <div class="croupier-face" aria-hidden="true">🎩</div>
-        <blockquote id="croupier-says">Le croupier mélange les cartes…</blockquote>
-        <figcaption class="small" id="croupier-source"></figcaption>
-      </figure>
+    <section class="card casino-table" aria-labelledby="table-title">
+      <h2 id="table-title">À l'eau</h2>
 
-      <form id="bet-form" class="bet-form">
+      <form id="start-form" class="bet-form">
         <fieldset>
-          <legend>Ton pari</legend>
+          <legend class="visually-hidden">Nouvelle série</legend>
           <div class="field">
-            <label for="bet-spot">Spot</label>
-            <select id="bet-spot" required></select>
+            <label for="spot">Spot (houle réelle du jour)</label>
+            <select id="spot" required></select>
           </div>
           <div class="field">
-            <label for="bet-amount">Mise</label>
-            <input id="bet-amount" type="number" min="1" max="500" step="1" value="10" inputmode="numeric" required>
+            <label for="amount">Mise</label>
+            <input id="amount" type="number" min="1" max="200" step="1" value="10" inputmode="numeric" required>
           </div>
           <div class="chip-picks" role="group" aria-label="Mises rapides">
             <button type="button" class="chip-btn" data-add="5">+5</button>
@@ -84,40 +75,67 @@
             <button type="button" class="chip-btn" data-add="100">+100</button>
             <button type="button" class="chip-btn all-in" data-all="1">All in !</button>
           </div>
-          <p class="small" id="bet-gain"></p>
-          <button type="submit" class="btn">Lancer la roue</button>
+          <button type="submit" class="btn">Ramer au pic</button>
         </fieldset>
       </form>
-      <div class="status" id="bet-status" role="status" aria-live="polite"></div>
-    </section>
 
-    <section class="card" aria-labelledby="odds-title">
-      <h2 id="odds-title">Le tableau des cotes</h2>
-      <p class="small">Cote = ce que rapporte 1 jeton si le spot gagne. Le gagnant est le spot avec la meilleure note moyenne des sessions notées demain ; si personne ne note, ta mise est rendue.</p>
-      <div class="table-scroll">
-        <table class="odds-table">
-          <thead><tr><th scope="col">Spot</th><th scope="col">Chance</th><th scope="col">Cote</th></tr></thead>
-          <tbody id="odds"></tbody>
-        </table>
+      <div id="game" hidden>
+        <p class="small" id="swell"></p>
+        <div class="lineup-sea" aria-hidden="true">
+          <svg viewBox="0 0 320 150" class="lineup-svg">
+            <g id="big-wave" class="big-wave"><path d="M-20 150 C40 150 70 40 140 30 C200 22 230 70 210 92 C195 76 170 78 165 98 C160 120 220 150 340 150 Z"/></g>
+            <g class="me"><ellipse cx="70" cy="140" rx="22" ry="4"/><circle cx="70" cy="126" r="5"/></g>
+          </svg>
+        </div>
+        <p class="wave-now"><span>Vague <b id="wave-n">1</b></span> <strong id="wave-h">—</strong></p>
+        <ol class="set-track" id="track" aria-label="Vagues de la série"></ol>
+        <figure class="croupier local">
+          <div class="croupier-face" aria-hidden="true">🧔🏽</div>
+          <blockquote id="local-says">…</blockquote>
+          <figcaption class="small">Le local. Il connaît le spot… mais il bluffe parfois.</figcaption>
+        </figure>
+        <div class="lineup-actions">
+          <button type="button" class="btn" id="take">Je la prends 🏄</button>
+          <button type="button" class="btn secondary" id="wait">J'attends ⏳</button>
+          <button type="button" class="btn secondary small" id="tip">Tuyau du coach IA (2 jetons)</button>
+        </div>
+        <div class="gauge" id="gauge" hidden>
+          <div class="gauge-bar"><span id="gauge-fill"></span></div>
+          <p id="gauge-text"></p>
+        </div>
       </div>
-      <details>
-        <summary>Données utilisées par le croupier</summary>
-        <p class="small">Vagues, période et vent (Open-Meteo), pluie des 48 dernières heures, note moyenne des surfeurs et signalements de santé. Seules ces données agrégées par spot sont envoyées au modèle d'IA, jamais tes données.</p>
-        <div class="table-scroll"><table class="odds-table"><thead><tr><th scope="col">Spot</th><th scope="col">Vagues</th><th scope="col">Période</th><th scope="col">Vent</th><th scope="col">Pluie 48 h</th><th scope="col">Note</th></tr></thead><tbody id="inputs"></tbody></table></div>
-      </details>
+
+      <div id="result" hidden>
+        <h3 id="verdict"></h3>
+        <p id="verdict-detail"></p>
+        <p class="small">Ta série</p>
+        <ol class="set-track" id="track-me"></ol>
+        <p class="small">La série du local</p>
+        <ol class="set-track" id="track-local"></ol>
+        <button type="button" class="btn" id="again">Nouvelle série</button>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
     </section>
 
-    <section class="card sand" aria-labelledby="review-title" id="review-card" hidden>
-      <h2 id="review-title">Le croupier avait-il raison hier ?</h2>
-      <p id="review"></p>
+    <section class="card" aria-labelledby="ai-title">
+      <h2 id="ai-title">Comment joue l'IA</h2>
+      <p>Le coach et le local utilisent le même <strong>réseau de neurones</strong> (6 entrées → 8 neurones → 1 sortie). Après chaque vague, il estime la probabilité qu'une vague plus grosse arrive encore dans la série.</p>
+      <ul>
+        <li>Il voit : la houle du jour (hauteur, période), le rang de la vague, sa taille, la plus grosse déjà passée, la précédente.</li>
+        <li>Il a été entraîné sur <span id="ai-trained">60 000</span> vagues simulées à partir de la houle (loi de Rayleigh, effet de groupe des séries).</li>
+        <li>Résultat sur des vagues jamais vues : <strong id="ai-acc">—</strong> de bonnes réponses, contre <span id="ai-base">—</span> en répondant toujours pareil.</li>
+        <li>Poids : 65 nombres, moins d'1 Ko ; calcul : une soixantaine de multiplications. Rien n'est envoyé à un service extérieur.</li>
+        <li>Le local suit son réseau mais <strong>bluffe une fois sur trois</strong> quand il te parle. Le tuyau du coach, lui, donne la vraie probabilité.</li>
+      </ul>
+      <p class="small">Pourquoi ce jeu ? Dans l'eau, la vraie question est la même : prendre la vague qui arrive ou attendre la suivante. Le jeu t'apprend à lire les séries du spot avant de ramer.</p>
     </section>
 
-    <section class="card" aria-labelledby="bets-title">
-      <h2 id="bets-title">Mes paris</h2>
-      <ul class="session-list" id="bets"></ul>
+    <section class="card" aria-labelledby="hist-title">
+      <h2 id="hist-title">Mes séries</h2>
+      <ul class="session-list" id="history"></ul>
     </section>
 
-    <p class="small responsible">Jeu sans argent réel ni lot. Les jetons n'ont aucune valeur et ne s'achètent pas. Une table est fermée quand des symptômes ont été signalés récemment : on ne pousse personne à l'eau.</p>
+    <p class="small responsible">Jeu sans argent réel ni lot. Les jetons n'ont aucune valeur et ne s'achètent pas.</p>
   </main>
 
   <footer class="site-footer">
