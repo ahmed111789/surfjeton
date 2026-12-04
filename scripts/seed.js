@@ -2,7 +2,7 @@
 // Local : SEED=1 npm run dev   ·   Production : DATABASE_URL=... node scripts/seed.js
 
 import { randomUUID } from 'node:crypto';
-import { SPOTS } from '../public/js/data.js';
+import { BASQUE_SPOTS as SPOTS } from '../public/js/data.js'; // données de démo : côte basque seulement
 
 const DAY = 86_400_000;
 const iso = (d) => d.toISOString().slice(0, 10);

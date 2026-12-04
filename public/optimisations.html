@@ -101,6 +101,7 @@
       <h2 id="map-title">Carte et météo</h2>
       <ol class="tricks" start="9">
         <li><strong>Carte vectorielle dessinée sur place</strong> (SVG de quelques Ko) au lieu de tuiles d'images : une vue en tuiles de 256 px, c'est une vingtaine d'images décodées, environ 5 Mo.</li>
+        <li><strong>Météo du monde entier sans tuiles.</strong> Pour la zone affichée, le serveur renvoie une grille de 7 × 7 points (quelques Ko), mise en cache et partagée par tous les visiteurs qui regardent la même zone ; la carte de chaleur reste une image de 48 pixels de large, et le vent les mêmes 260 particules. Les calques « eau » et « vagues » sont limités à la mer par un masque fait du même tracé des terres. Mesuré : 87,9 Mo après avoir affiché tous les calques sur la côte, en Tunisie et sur la Terre entière.</li>
         <li><strong>La Terre entière en 65 Ko.</strong> Les contours des terres (Natural Earth 1:110m) sont projetés une fois pour toutes (<code>scripts/build-world.mjs</code>) en un seul tracé SVG en nombres entiers, chargé après la carte locale (31 Ko compressés). Du monde entier à la plage, tous les zooms réutilisent ce tracé : 0 tuile, 0 image. Mesuré : 67,3 Mo pour l'onglet sur la côte, 67,7 Mo vue sur la Terre entière.</li>
         <li><strong>Zoom et déplacement sans redessiner.</strong> Seul l'attribut <code>viewBox</code> change, une fois par image (<code>requestAnimationFrame</code>).</li>
         <li><strong>Un seul écouteur d'événements</strong> pour tous les repères (délégation), au lieu d'un par repère.</li>

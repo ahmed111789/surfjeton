@@ -52,7 +52,7 @@ async function setLayer(name) {
   }
   try {
     L = L || await import('./layers.js');
-    weather = weather || await L.loadWeather();
+    weather = await L.loadWeather(viewBounds());
   } catch {
     weatherSource.textContent = 'Météo indisponible pour le moment.';
     return;
@@ -74,6 +74,28 @@ async function setLayer(name) {
 }
 
 document.getElementById('layers').addEventListener('change', (e) => setLayer(e.target.value));
+
+// Zone géographique affichée (un peu élargie), pour demander la météo de là où l'on regarde.
+function viewBounds() {
+  const v = map.view;
+  const a = map.unproject(v.x - v.w * 0.1, v.y - v.h * 0.1);
+  const b = map.unproject(v.x + v.w * 1.1, v.y + v.h * 1.1);
+  return { north: Math.min(75, a.lat), south: Math.max(-75, b.lat), west: Math.max(-180, a.lng), east: Math.min(180, b.lng) };
+}
+
+// Quand on se déplace ou zoome avec un calque actif, la météo suit la zone affichée (après une courte pause).
+let weatherTimer = 0;
+map.onView(() => {
+  if (layer === 'none' || !weather) return;
+  clearTimeout(weatherTimer);
+  weatherTimer = setTimeout(() => {
+    const want = viewBounds();
+    const have = weather.bounds;
+    const covered = want.north <= have.north + 0.05 && want.south >= have.south - 0.05 && want.west >= have.west - 0.05 && want.east <= have.east + 0.05;
+    const tooCoarse = (have.east - have.west) > 4 * (want.east - want.west);
+    if (!covered || tooCoarse) setLayer(layer);
+  }, 700);
+});
 
 // ---------- Fiche du spot ----------
 
@@ -195,6 +217,9 @@ function select(id, focusCard = false) {
   const s = spots.find((x) => x.id === id);
   if (!s) return;
   renderAll();
+  // Un spot hors de l'écran (ailleurs dans le monde) : la carte va le chercher.
+  const p = map.project(s), v = map.view;
+  if (p.x < v.x || p.x > v.x + v.w || p.y < v.y || p.y > v.y + v.h) map.focusOn(s, inBounds(s) ? 2.5 : 0.12);
   if (focusCard) card.focus({ preventScroll: false });
 }
 

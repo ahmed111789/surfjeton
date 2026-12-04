@@ -3,22 +3,32 @@
 // - le vent utilise un seul Float32Array réutilisé (aucun objet créé à chaque image) ;
 // - l'animation s'arrête quand la carte n'est pas visible ou que l'onglet est en arrière-plan.
 
-import { WIDTH, HEIGHT, BOUNDS } from './map.js';
+import { WIDTH, BOUNDS } from './map.js';
 
-const CACHE_KEY = 'sj_weather';
 const CACHE_MS = 10 * 60 * 1000;
 
-export async function loadWeather() {
-  try {
-    const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
-    if (cached && Date.now() - cached.at < CACHE_MS) return cached.data;
-  } catch { /* cache illisible : on recharge */ }
-  const res = await fetch('/api/weather');
+// Météo de la zone affichée, gardée 10 minutes par zone.
+const cache = new Map();
+export async function loadWeather(b = BOUNDS) {
+  const key = [b.north, b.south, b.west, b.east].map((v) => v.toFixed(1)).join(',');
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
+  const [n, s, w, e] = key.split(',');
+  const res = await fetch(`/api/weather?n=${n}&s=${s}&w=${w}&e=${e}`);
   if (!res.ok) throw new Error('Météo indisponible');
   const data = await res.json();
-  try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data })); } catch { /* stockage plein */ }
+  if (cache.size > 12) cache.clear(); // jamais plus d'une douzaine de zones en mémoire
+  cache.set(key, { at: Date.now(), data });
   return data;
 }
+
+// Rectangle (unités carte) couvert par une réponse météo.
+function areaOf(map, b) {
+  const a = map.project({ lat: b.north, lng: b.west });
+  const z = map.project({ lat: b.south, lng: b.east });
+  return { x: a.x, y: a.y, w: z.x - a.x, h: z.y - a.y };
+}
+const isLocal = (b) => b.north <= BOUNDS.north + 1e-6 && b.south >= BOUNDS.south - 1e-6 && b.west >= BOUNDS.west - 1e-6 && b.east <= BOUNDS.east + 1e-6;
 
 export const LAYERS = {
   wind: { label: 'Vent', unit: 'km/h', key: 'ws', min: 0, max: 50, colors: ['#e0f7fa', '#4dd0e1', '#0277bd', '#4a148c'] },
@@ -67,7 +77,6 @@ export const gradientCss = (colors) => `linear-gradient(90deg, ${colors.join(', 
 
 // Image de chaleur minuscule : 48 × 38 pixels (≈ 7 Ko en mémoire), agrandie et lissée par le GPU.
 const GW = 48;
-const GH = Math.round(GW * (HEIGHT / WIDTH));
 let heatUrl = null;
 
 export async function renderHeat(map, weather, layerName) {
@@ -79,15 +88,16 @@ export async function renderHeat(map, weather, layerName) {
     return;
   }
   const sample = sampler(weather.points, layer.key);
+  const zone = areaOf(map, weather.bounds);
+  const GH = Math.max(8, Math.min(64, Math.round(GW * (zone.h / zone.w))));
   const c = document.createElement('canvas');
   c.width = GW;
   c.height = GH;
   const ctx = c.getContext('2d');
   const img = ctx.createImageData(GW, GH);
   for (let y = 0; y < GH; y++) {
-    const lat = BOUNDS.north - ((y + 0.5) / GH) * (BOUNDS.north - BOUNDS.south);
     for (let x = 0; x < GW; x++) {
-      const lng = BOUNDS.west + ((x + 0.5) / GW) * (BOUNDS.east - BOUNDS.west);
+      const { lat, lng } = map.unproject(zone.x + ((x + 0.5) / GW) * zone.w, zone.y + ((y + 0.5) / GH) * zone.h);
       const v = sample(lat, lng);
       const o = (y * GW + x) * 4;
       if (v == null) continue;
@@ -100,7 +110,8 @@ export async function renderHeat(map, weather, layerName) {
   c.width = 0; // libère la mémoire du canvas temporaire
   heatUrl = URL.createObjectURL(blob);
   map.layerImg.setAttribute('href', heatUrl);
-  map.clipSea(Boolean(layer.sea));
+  for (const [k, v] of Object.entries({ x: zone.x, y: zone.y, width: zone.w, height: zone.h })) map.layerImg.setAttribute(k, v.toFixed(1));
+  map.clipSea(Boolean(layer.sea), isLocal(weather.bounds));
   map.layerImg.setAttribute('visibility', 'visible');
 }
 
@@ -119,10 +130,11 @@ export function createWind(map, weather) {
   const speed = sampler(weather.points, 'ws');
   const dir = sampler(weather.points.map((p) => ({ ...p, sx: Math.sin((p.wd * Math.PI) / 180), cx: Math.cos((p.wd * Math.PI) / 180) })), 'sx');
   const dirC = sampler(weather.points.map((p) => ({ ...p, cx: Math.cos((p.wd * Math.PI) / 180) })), 'cx');
+  const area = areaOf(map, weather.bounds);
+  const maxWs = Math.max(...weather.points.map((p) => p.ws || 0));
   for (let j = 0; j < FIELD_H; j++) {
     for (let i = 0; i < FIELD_W; i++) {
-      const lat = BOUNDS.north - (j / (FIELD_H - 1)) * (BOUNDS.north - BOUNDS.south);
-      const lng = BOUNDS.west + (i / (FIELD_W - 1)) * (BOUNDS.east - BOUNDS.west);
+      const { lat, lng } = map.unproject(area.x + (i / (FIELD_W - 1)) * area.w, area.y + (j / (FIELD_H - 1)) * area.h);
       const ws = speed(lat, lng) || 0;
       // Direction météo = d'où vient le vent ; on avance donc dans le sens opposé.
       field[(j * FIELD_W + i) * 2] = -ws * (dir(lat, lng) || 0);
@@ -130,10 +142,10 @@ export function createWind(map, weather) {
     }
   }
 
-  // Les particules ne naissent que là où le vent est connu : la partie visible de la côte basque.
+  // Les particules ne naissent que là où le vent est connu : la zone météo visible.
   const respawn = (k) => {
-    const x0 = Math.max(0, map.view.x), x1 = Math.min(WIDTH, map.view.x + map.view.w);
-    const y0 = Math.max(0, map.view.y), y1 = Math.min(HEIGHT, map.view.y + map.view.h);
+    const x0 = Math.max(area.x, map.view.x), x1 = Math.min(area.x + area.w, map.view.x + map.view.w);
+    const y0 = Math.max(area.y, map.view.y), y1 = Math.min(area.y + area.h, map.view.y + map.view.h);
     particles[k * 3] = x1 > x0 ? x0 + Math.random() * (x1 - x0) : 0;
     particles[k * 3 + 1] = y1 > y0 ? y0 + Math.random() * (y1 - y0) : 0;
     particles[k * 3 + 2] = Math.random() * 80;
@@ -164,13 +176,13 @@ export function createWind(map, weather) {
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
     ctx.lineWidth = 1.2 * dpr;
     ctx.beginPath();
-    const k2 = 0.025 * Math.min(v.w / WIDTH, 3);
+    const k2 = 0.025 * (v.w / WIDTH) * (20 / Math.max(10, maxWs)); // vitesse à l'écran constante
     for (let k = 0; k < COUNT; k++) {
       const o = k * 3;
       const x = particles[o];
       const y = particles[o + 1];
-      const fi = Math.min(FIELD_W - 1, Math.max(0, Math.round((x / WIDTH) * (FIELD_W - 1))));
-      const fj = Math.min(FIELD_H - 1, Math.max(0, Math.round((y / HEIGHT) * (FIELD_H - 1))));
+      const fi = Math.min(FIELD_W - 1, Math.max(0, Math.round(((x - area.x) / area.w) * (FIELD_W - 1))));
+      const fj = Math.min(FIELD_H - 1, Math.max(0, Math.round(((y - area.y) / area.h) * (FIELD_H - 1))));
       const f = (fj * FIELD_W + fi) * 2;
       const nx = x + field[f] * k2;
       const ny = y + field[f + 1] * k2;

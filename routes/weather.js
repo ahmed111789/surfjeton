@@ -1,14 +1,29 @@
-import { send, methodNotAllowed } from '../lib/http.js';
+import { send, methodNotAllowed, searchParams } from '../lib/http.js';
 
-// Météo sur une grille 6 × 6 couvrant la côte basque, pour les calques de la carte.
+// Météo sur une grille 7 × 7 couvrant la zone affichée (la côte basque par défaut), pour les calques de la carte.
 // Appel fait côté serveur (aucune donnée de l'utilisateur n'est transmise à Open-Meteo),
 // puis mis en cache 30 minutes par le CDN : un seul appel pour tous les visiteurs.
 
 const BOUNDS = { north: 43.70, south: 43.34, west: -1.84, east: -1.38 };
-const N = 6;
+const N = 7;
+
+// Zone demandée (?n=&s=&w=&e=), arrondie pour que le cache serve tous les visiteurs qui regardent la même zone.
+function boundsFrom(req) {
+  const q = searchParams(req);
+  const v = ['n', 's', 'w', 'e'].map((k) => Number(q.get(k)));
+  if (v.some((x) => !Number.isFinite(x))) return BOUNDS;
+  let [north, south, west, east] = v;
+  north = Math.min(75, Math.max(-75, north));
+  south = Math.min(75, Math.max(-75, south));
+  west = Math.max(-180, west);
+  east = Math.min(180, east);
+  if (north - south < 0.2 || east - west < 0.2) return BOUNDS;
+  const r = (x) => Math.round(x * 10) / 10;
+  return { north: r(north), south: r(south), west: r(west), east: r(east) };
+}
 const round = (v, d = 1) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
 
-function grid() {
+function grid(BOUNDS) {
   const pts = [];
   for (let i = 0; i < N; i++) {
     for (let j = 0; j < N; j++) {
@@ -33,9 +48,9 @@ async function live(points) {
   const lng = points.map((p) => p.lng).join(',');
   const [weather, marine] = await Promise.all([
     fetchJson(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}`
-      + '&current=temperature_2m,wind_speed_10m,wind_direction_10m&hourly=precipitation&past_hours=48&forecast_hours=1&timezone=Europe%2FParis'),
+      + '&current=temperature_2m,wind_speed_10m,wind_direction_10m&hourly=precipitation&past_hours=48&forecast_hours=1&timezone=GMT'),
     fetchJson(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lng}`
-      + '&current=wave_height,sea_surface_temperature&timezone=Europe%2FParis').catch(() => [])
+      + '&current=wave_height,sea_surface_temperature&timezone=GMT').catch(() => [])
   ]);
   return points.map((p, k) => {
     const w = weather[k] || {};
@@ -55,32 +70,33 @@ async function live(points) {
 
 // Données simulées, uniquement en développement hors ligne (clairement signalées dans l'interface).
 function simulated(points) {
+  // Champs lisses calculés à partir des coordonnées : vraisemblables partout sur Terre.
   return points.map((p) => {
-    const sea = p.lng < -1.5 - (43.7 - p.lat) * 0.6;
-    const dx = (p.lng + 1.6) * 10;
-    const dy = (p.lat - 43.5) * 10;
+    const a = (p.lat * Math.PI) / 180;
+    const b = (p.lng * Math.PI) / 180;
     return {
       ...p,
-      t: round(12.5 + dx * 0.8 - dy * 0.6),
-      ws: round(18 + dy * 4 - dx * 2),
-      wd: Math.round(295 + dx * 8),
-      rain48: round(Math.max(0, 9 + dx * 5 - dy * 3)),
-      wave: sea ? round(1.4 + (-dx) * 0.25) : null,
-      sst: sea ? round(14.8 - dy * 0.4) : null
+      t: round(28 * Math.cos(a) - 4 + 3 * Math.sin(3 * b)),
+      ws: round(Math.abs(14 + 12 * Math.sin(2 * a) + 8 * Math.cos(2 * b))),
+      wd: Math.round((270 + 60 * Math.sin(b * 2) + 40 * Math.cos(a * 3) + 360) % 360),
+      rain48: round(Math.max(0, 10 + 9 * Math.sin(5 * a + b))),
+      wave: round(1.2 + 0.8 * Math.abs(Math.sin(a * 2 + b))),
+      sst: round(Math.max(2, 27 * Math.cos(a) - 3))
     };
   });
 }
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return methodNotAllowed(res, ['GET']);
-  const points = grid();
+  const bounds = boundsFrom(req);
+  const points = grid(bounds);
   try {
     const data = await live(points);
-    return send(res, 200, { source: 'Open-Meteo', updated: new Date().toISOString(), bounds: BOUNDS, n: N, points: data },
+    return send(res, 200, { source: 'Open-Meteo', updated: new Date().toISOString(), bounds, n: N, points: data },
       { 'Cache-Control': 'public, max-age=600, s-maxage=1800, stale-while-revalidate=600' });
   } catch (err) {
     if (process.env.WEATHER_DEMO) {
-      return send(res, 200, { source: 'simulation', updated: new Date().toISOString(), bounds: BOUNDS, n: N, points: simulated(points) });
+      return send(res, 200, { source: 'simulation', updated: new Date().toISOString(), bounds, n: N, points: simulated(points) });
     }
     return send(res, 503, { error: 'Météo indisponible pour le moment' });
   }

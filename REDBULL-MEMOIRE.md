@@ -29,8 +29,9 @@ qui affiche une page simple sans JavaScript environ 45 à 50 Mo : c'est le coût
 | Line-up : après 10 séries jouées | **80,2 Mo** | 1,95 Mo | 27 Ko |
 | SurfTok : vidéo en lecture, 3 clips défilés | **84,3 Mo** | 1,0 Mo | 27 Ko |
 | Spots : carte + vent animé | **85,4 Mo** | 2,08 Mo | 53 Ko |
+| Spots : tous les calques, côte + Tunisie + monde | **87,9 Mo** | — | 54 Ko |
 
-**La page la plus lourde reste à 85 Mo, soit 3,5 fois sous la limite du défi.**
+**La page la plus lourde reste sous 88 Mo, soit plus de 3 fois sous la limite du défi.**
 
 ### Avant / après, mesuré
 
@@ -62,6 +63,9 @@ qui affiche une page simple sans JavaScript environ 45 à 50 Mo : c'est le coût
 8. **La Terre entière en 65 Ko** : les contours Natural Earth 1:110m sont projetés une seule fois
    (`scripts/build-world.mjs`) en un tracé SVG en nombres entiers, chargé après la carte locale
    (31 Ko compressés). Du monde à la plage, tous les zooms réutilisent ce tracé.
+8 bis. **Météo du monde entier sans tuiles** : pour la zone affichée, le serveur renvoie 7 × 7 points (quelques Ko),
+   en cache pour tous ; chaleur en 48 pixels de large, vent avec les mêmes 260 particules, masque des mers fait du
+   même tracé des terres. Mesuré : 87,9 Mo après tous les calques, sur la côte, en Tunisie et sur la Terre entière.
 9. **Zoom et déplacement sans rien redessiner** : seul l'attribut `viewBox` change, une fois par image.
 10. **Un seul écouteur d'événements** pour tous les repères (délégation).
 11. **Carte de chaleur de 48 × 38 pixels**, agrandie et lissée par le navigateur.
