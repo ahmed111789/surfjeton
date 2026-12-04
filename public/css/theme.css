@@ -63,14 +63,19 @@
 
 .theme-toggle {
   position: absolute; top: .9rem; right: 1rem; z-index: 3; width: 44px; height: 44px; border-radius: 50%;
-  border: 0; cursor: pointer; overflow: hidden;
-  background: rgb(255 255 255 / 16%); font-size: 1.3rem;
+  cursor: pointer; overflow: hidden; color: #fff;
+  border: 1px solid rgb(255 255 255 / 35%); background: rgb(255 255 255 / 14%);
+  box-shadow: 0 6px 18px -8px rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 25%);
+  backdrop-filter: blur(6px); transition: background .2s, transform .2s;
 }
-.theme-toggle:hover { background: rgb(255 255 255 / 28%); }
-.theme-toggle span { position: absolute; inset: 0; display: grid; place-items: center; transition: transform .6s ease, opacity .6s ease; }
-.theme-toggle .tt-sun { transform: translateY(110%); opacity: 0; }
+.theme-toggle:hover { background: rgb(255 255 255 / 26%); transform: scale(1.06); }
+.theme-toggle:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.theme-toggle span { position: absolute; inset: 0; display: grid; place-items: center; transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .4s ease; }
+.theme-toggle svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.theme-toggle .tt-moon svg { fill: currentColor; stroke: none; }
+.theme-toggle .tt-sun { color: var(--sun); transform: translateY(110%) rotate(-90deg); opacity: 0; }
 [data-theme='dark'] .theme-toggle .tt-sun { transform: none; opacity: 1; }
-[data-theme='dark'] .theme-toggle .tt-moon { transform: translateY(-110%); opacity: 0; }
+[data-theme='dark'] .theme-toggle .tt-moon { transform: translateY(-110%) rotate(90deg); opacity: 0; }
 
 /* ---------- Couleurs du mode nuit ---------- */
 
