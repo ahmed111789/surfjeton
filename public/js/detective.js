@@ -77,7 +77,7 @@ export async function renderDetective(box, spot) {
       const fixed = a.status === 'accept' ? report.result.minutes : report.result.minutes - a.effect;
       const initial = a.status === 'accept' ? report.result.minutes + a.effect : report.result.minutes;
       return el('div', { class: `dd-anomaly ${a.status || 'open'}` },
-        el('p', {}, el('strong', {}, a.type === 'doublon' ? 'Doublon' : 'Incohérence'), ` — ${a.label}`),
+        el('p', {}, el('strong', {}, a.type === 'doublon' ? 'Doublon' : 'Incohérence'), ` : ${a.label}`),
         compare([
           ['Résultat avec l’anomalie', formatDuration(initial)],
           ['Résultat après correction', formatDuration(fixed), 'good'],

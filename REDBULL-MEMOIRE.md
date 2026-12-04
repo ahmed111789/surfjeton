@@ -1,4 +1,4 @@
-# « Prends tes ailes ! » — SurfJeton tient sous 100 Mo
+# « Prends tes ailes ! » : SurfJeton tient sous 100 Mo
 
 **Équipe Buffet Warriors** · Nuit de l'Info 2026 · site : https://surfjeton.vercel.app
 
@@ -29,7 +29,7 @@ qui affiche une page simple sans JavaScript environ 45 à 50 Mo : c'est le coût
 | Line-up : après 10 séries jouées | **80,2 Mo** | 1,95 Mo | 27 Ko |
 | SurfTok : vidéo en lecture, 3 clips défilés | **84,3 Mo** | 1,0 Mo | 27 Ko |
 | Spots : carte + vent animé | **85,4 Mo** | 2,08 Mo | 53 Ko |
-| Spots : tour complet — 5 calques × (monde, Tunisie, côte basque) puis 10 déplacements/zooms | **95,1 Mo** (pic) | 2,75 Mo | 54 Ko |
+| Spots : tour complet, 5 calques × (monde, Tunisie, côte basque) puis 10 déplacements/zooms | **95,1 Mo** (pic) | 2,75 Mo | 54 Ko |
 
 **Même après le tour complet de la carte avec tous les calques, l'onglet reste sous 96 Mo : plus de 3 fois sous la limite du défi.** Sans forcer le ramasse-miettes, des déchets temporaires peuvent faire monter brièvement l'onglet jusqu'à ~106 Mo, avant que le navigateur ne les libère de lui-même.
 

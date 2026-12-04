@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// GreenSkill — détecteur de structures de code gourmandes (mémoire, CPU, entrées/sorties).
+// GreenSkill : détecteur de structures de code gourmandes (mémoire, CPU, entrées/sorties).
 // Aucune dépendance. Usage : node scan.mjs <dossier|fichier> [--json] [--min=info|warn|high]
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -226,9 +226,9 @@ kept.sort((a, b) => order[a.level] - order[b.level] || a.file.localeCompare(b.fi
 if (asJson) {
   console.log(JSON.stringify({ target, count: kept.length, ignored: ignored.length, findings: kept }, null, 2));
 } else {
-  const icon = { high: '🔴', warn: '🟠', info: '🔵' };
+  const icon = { high: '[ÉLEVÉ]', warn: '[MOYEN]', info: '[MINEUR]' };
   for (const f of kept) {
-    console.log(`${icon[f.level]} ${f.id} ${f.file}:${f.line} — ${f.title} [${f.resource}]\n    ${f.snippet}\n    → ${f.fix}`);
+    console.log(`${icon[f.level]} ${f.id} ${f.file}:${f.line} : ${f.title} [${f.resource}]\n    ${f.snippet}\n    → ${f.fix}`);
   }
   const by = (lvl) => kept.filter((f) => f.level === lvl).length;
   console.log(`\n${kept.length} constat(s) : ${by('high')} élevé(s), ${by('warn')} moyen(s), ${by('info')} mineur(s).${ignored.length ? ` ${ignored.length} exception(s) justifiée(s) dans le code.` : ''}`);

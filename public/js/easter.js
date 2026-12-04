@@ -106,4 +106,4 @@ if (spin) {
 }
 
 // 6. Pour les curieux qui ouvrent la console.
-console.info('%c🎰 SurfJeton', 'font-size:16px;font-weight:bold;color:#be185d', '— essaie de taper « all in », le code Konami, ou clique 7 fois sur le soleil.');
+console.info('%cSurfJeton', 'font-size:16px;font-weight:bold;color:#be185d', ': essaie de taper « all in », le code Konami, ou clique 7 fois sur le soleil.');

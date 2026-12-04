@@ -146,7 +146,7 @@ const FIELD_H = 19;
 export function createWind(map, weather) {
   const canvas = map.canvas;
   const ctx = canvas.getContext('2d');
-  const particles = new Float32Array(COUNT * 3); // x, y (unités carte), âge — réutilisé à chaque image
+  const particles = new Float32Array(COUNT * 3); // x, y (unités carte), âge, réutilisé à chaque image
   const field = new Float32Array(FIELD_W * FIELD_H * 2); // vecteur vent pré-calculé, lu par interpolation
 
   const speed = sampler(weather.points, 'ws');

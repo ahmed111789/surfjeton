@@ -1,4 +1,4 @@
-# GreenSkill — rapport d'analyse de SurfJeton
+# GreenSkill : rapport d'analyse de SurfJeton
 
 Skill : [`.claude/skills/greenskill-analyser`](.claude/skills/greenskill-analyser/SKILL.md)
 (déclenchement : « réduire la consommation », « alléger », « optimiser la mémoire », ou `/greenskill-analyser`).
@@ -7,7 +7,7 @@ Analyseur : `node .claude/skills/greenskill-analyser/scripts/scan.mjs . --min=wa
 
 ## Résultat du scanner
 
-| | Élevés 🔴 | Moyens 🟠 | Mineurs 🔵 | Exceptions justifiées |
+| | Élevés | Moyens | Mineurs | Exceptions justifiées |
 |---|---|---|---|---|
 | Avant | 6 | 3 | 7 | 0 |
 | Après | 0 | 0 | 7 | 7 |
@@ -25,7 +25,7 @@ Mesures reproductibles avec PGlite (même moteur que la base de démonstration),
 | H02 vidéo de la caméra préchargée | `surftok.html` | `preload` par défaut | `preload="none"` | aucun tampon vidéo tant que la caméra n'est pas ouverte | attribut ajouté |
 
 Parcours vérifiés après correction : SurfTok (connexion, publication, fil), noter une session,
-carte + calques, Data Detective — aucune erreur console, tas JS entre 2,6 et 3,5 Mo.
+carte + calques, Data Detective : aucune erreur console, tas JS entre 2,6 et 3,5 Mo.
 
 ## Exceptions justifiées (laissées volontairement)
 
@@ -39,9 +39,9 @@ carte + calques, Data Detective — aucune erreur console, tas JS entre 2,6 et 3
 
 ## Constats mineurs laissés tels quels
 
-- G08 (liste triée sans `LIMIT`) : `lib/detective.js`, `routes/friends.js`, `routes/stats.js` — listes bornées par construction
-  (un appareil, une liste d'amis, 25 mois de statistiques) ; `routes/surfrider/export.js` — l'export CSV doit être complet.
-- G14 (écouteur jamais retiré) : `public/js/app.js`, `public/js/theme.js` — fonctions appelées une seule fois au chargement.
+- G08 (liste triée sans `LIMIT`) : `lib/detective.js`, `routes/friends.js`, `routes/stats.js` : listes bornées par construction
+  (un appareil, une liste d'amis, 25 mois de statistiques) ; `routes/surfrider/export.js` : l'export CSV doit être complet.
+- G14 (écouteur jamais retiré) : `public/js/app.js`, `public/js/theme.js` : fonctions appelées une seule fois au chargement.
 
 ## Sobriété déjà en place (avant GreenSkill)
 

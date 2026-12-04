@@ -50,7 +50,7 @@
     <section class="card casino-wallet" aria-labelledby="wallet-title">
       <h2 id="wallet-title" class="visually-hidden">Tes jetons</h2>
       <div class="chip-stack" aria-hidden="true"><span></span><span></span><span></span></div>
-      <p><strong id="balance">—</strong> jetons</p>
+      <p><strong id="balance">...</strong> jetons</p>
       <p class="daily-note">🎁 <strong>100 jetons offerts chaque jour</strong> : reviens demain, ils t'attendent.</p>
       <p class="small">Tu en gagnes aussi en aidant : session notée +10 · symptômes déclarés +5 · spot confirmé +5. 100 jetons de bienvenue.</p>
       <p class="daily-toast" id="daily-toast" role="status" hidden></p>
@@ -89,7 +89,7 @@
             <g class="me"><ellipse cx="70" cy="140" rx="22" ry="4"/><circle cx="70" cy="126" r="5"/></g>
           </svg>
         </div>
-        <p class="wave-now"><span>Vague <b id="wave-n">1</b></span> <strong id="wave-h">—</strong></p>
+        <p class="wave-now"><span>Vague <b id="wave-n">1</b></span> <strong id="wave-h">...</strong></p>
         <ol class="set-track" id="track" aria-label="Vagues de la série"></ol>
         <figure class="croupier local">
           <div class="croupier-face" aria-hidden="true">🧔🏽</div>
@@ -124,7 +124,7 @@
       <ul>
         <li>Il voit : la houle du jour (hauteur, période), le rang de la vague, sa taille, la plus grosse déjà passée, la précédente.</li>
         <li>Il a été entraîné sur <span id="ai-trained">60 000</span> vagues simulées à partir de la houle (loi de Rayleigh, effet de groupe des séries).</li>
-        <li>Résultat sur des vagues jamais vues : <strong id="ai-acc">—</strong> de bonnes réponses, contre <span id="ai-base">—</span> en répondant toujours pareil.</li>
+        <li>Résultat sur des vagues jamais vues : <strong id="ai-acc">...</strong> de bonnes réponses, contre <span id="ai-base">...</span> en répondant toujours pareil.</li>
         <li>Poids : 65 nombres, moins d'1 Ko ; calcul : une soixantaine de multiplications. Rien n'est envoyé à un service extérieur.</li>
         <li>Le local ne te dit rien tant que tu ne paies pas <strong>2 jetons</strong> : le serveur n'envoie même pas la prédiction avant. Une fois payé, il te donne la probabilité exacte que calcule son réseau. Il s'en sert aussi pour jouer sa propre série contre toi.</li>
       </ul>

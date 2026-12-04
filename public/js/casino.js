@@ -153,7 +153,7 @@ async function loadWallet() {
       el('span', { class: 'rank' }, ['🥇', '🥈', '🥉'][i] || `${i + 1}`),
       el('strong', {}, `${p.pseudo}${p.influencer ? ' ⭐' : ''}`),
       el('span', { class: p.net < 0 ? 'net neg' : 'net' }, `${p.net > 0 ? '+' : ''}${p.net} jetons`),
-      el('span', { class: 'small' }, ` · ${p.games} série${p.games > 1 ? 's' : ''} · record ${p.best ? m(p.best) : '—'}`)))
+      el('span', { class: 'small' }, ` · ${p.games} série${p.games > 1 ? 's' : ''} · record ${p.best ? m(p.best) : 'aucun'}`)))
       : [el('li', { class: 'empty' }, 'Personne cette semaine : connecte-toi et prends la première place !')]));
     $('balance').textContent = balance;
     $('amount').max = Math.max(1, Math.min(maxBet, balance));

@@ -3,7 +3,7 @@ name: greenskill-analyser
 description: Détecte et corrige le code qui gaspille la mémoire, le CPU ou les entrées/sorties (requêtes en série, boucles d'animation jamais arrêtées, vidéos préchargées, sous-requêtes SQL par ligne…). À utiliser quand on demande de réduire la consommation, d'alléger, d'optimiser l'empreinte, de rendre le code plus sobre / green, « reduce memory / CPU / energy usage », ou via /greenskill-analyser.
 ---
 
-# GreenSkill — analyseur de sobriété
+# GreenSkill : analyseur de sobriété
 
 Objectif : trouver dans le code du projet ce qui consomme pour rien (mémoire, CPU, disque, réseau),
 le corriger **sans changer le comportement**, et prouver le gain par une mesure avant/après.
@@ -25,9 +25,9 @@ le corriger **sans changer le comportement**, et prouver le gain par une mesure 
    ```
 
    Chaque constat donne une règle (G = JavaScript/SQL, H = HTML, C = CSS, M = médias),
-   un niveau (🔴 élevé, 🟠 moyen, 🔵 mineur), la ressource gaspillée, la ligne et la correction type.
+   un niveau (élevé, moyen, mineur), la ressource gaspillée, la ligne et la correction type.
    Le détail de chaque règle (pourquoi, comment corriger, faux positifs connus) est dans
-   [references/patterns.md](references/patterns.md) — le lire avant de corriger.
+   [references/patterns.md](references/patterns.md), à lire avant de corriger.
 3. **Confirmer dans le contexte.** Ouvrir chaque ligne signalée. Un scanner par motifs se trompe parfois :
    - l'ordre est-il obligatoire (rejeu d'un journal, migrations dépendantes) ?
    - le code ne tourne-t-il qu'une fois (script de mise en place) ?
