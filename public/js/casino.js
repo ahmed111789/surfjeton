@@ -35,7 +35,6 @@ function showWave() {
   void wave.getBBox();
   wave.classList.add('arrive');
   bars($('track'), game.seen, { mark: game.pos, hidden: 2, scale: Math.max(game.hs * 1.8, ...game.seen) });
-  $('local-says').textContent = game.local_says;
   $('gauge').hidden = true;
   sound.play('tick');
 }

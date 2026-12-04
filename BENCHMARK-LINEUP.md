@@ -29,11 +29,10 @@ Après chaque vague, il répond à une seule question :
 Architecture : **6 entrées → 8 neurones cachés (tanh) → 1 sortie (sigmoïde)**.
 Nombre de poids : 6 × 8 + 8 (biais) + 8 + 1 (biais) = **65**.
 
-La sortie sert trois fois dans le jeu :
+La sortie sert deux fois dans le jeu :
 
-- **le coach IA** (tuyau à 2 jetons) affiche la probabilité exacte ;
-- **le local** joue en attendant tant que la probabilité dépasse 50 % ;
-- **le bluff** : quand il parle, le local dit l'inverse de ce que pense son réseau une fois sur trois.
+- **le coach IA** affiche la probabilité exacte, **seulement si le joueur paie 2 jetons** (avant, le serveur ne l'envoie pas) ;
+- **le local**, l'adversaire, joue sa propre série en attendant tant que la probabilité dépasse 50 %.
 
 ## 2. Les données d'entraînement
 

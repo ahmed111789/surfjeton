@@ -16,7 +16,6 @@ import { MODEL } from '../public/js/lineup-model.js';
 const WELCOME = 100;
 const MAX_BET = 200;
 const TIP_COST = 2;
-const BLUFF = 0.3; // le local ment une fois sur trois
 const RETENTION = '3 months';
 const fail = (message, status = 422) => Object.assign(new Error(message), { status });
 
@@ -73,16 +72,6 @@ async function walletOf(device) {
   return { balance: WELCOME + earned + b.games, earned };
 }
 
-// Ce que dit le local après la vague courante : son réseau, parfois retourné (bluff).
-function talk(game) {
-  const p = predict(MODEL, features(game.waves.slice(0, game.pos + 1), game.hs, game.period));
-  const honest = p >= 0.5 ? 'wait' : 'take';
-  const says = Math.random() < BLUFF ? (honest === 'wait' ? 'take' : 'wait') : honest;
-  return says === 'wait'
-    ? ['Moi, j’attendrais la suivante…', 'Garde ta place, ça monte au large.', 'Pas celle-là, crois-moi.'][game.pos % 3]
-    : ['Prends-la, c’est la bonne !', 'Rame, rame, elle est pour toi !', 'Si tu la laisses, tu le regretteras.'][game.pos % 3];
-}
-
 function view(game, extra = {}) {
   const done = game.status !== 'en_cours';
   return {
@@ -95,7 +84,7 @@ function view(game, extra = {}) {
     status: game.status,
     amount: game.amount,
     tips: game.tips,
-    ...(done ? { waves: game.waves, ridden: game.ridden, payout: game.payout } : { local_says: talk(game), ticket: seal(game) }),
+    ...(done ? { waves: game.waves, ridden: game.ridden, payout: game.payout } : { ticket: seal(game) }),
     ...extra
   };
 }
@@ -172,7 +161,7 @@ export default async function handler(req, res) {
     if (body.action === 'take') return send(res, 200, await finish(game, game.waves[game.pos], 'surfe'));
 
     if (body.action === 'tip') {
-      // Le tuyau du coach : la vraie sortie du réseau, sans bluff, contre 2 jetons.
+      // Le tuyau du coach : la sortie du réseau, seulement contre 2 jetons (jamais envoyée avant).
       const { balance } = await walletOf(device);
       if (balance - game.amount - game.tips < TIP_COST) throw fail('Pas assez de jetons pour un tuyau.');
       game.tips += TIP_COST;
