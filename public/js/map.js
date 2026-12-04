@@ -51,7 +51,7 @@ export function createMap(container, { onSelect }) {
   const coast = COAST.map(([lat, lng]) => project({ lat, lng }));
   const coastPts = coast.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
 
-  const root = svg('svg', { class: 'map-svg', viewBox: `0 0 ${WIDTH} ${HEIGHT}`, 'aria-hidden': 'false', role: 'group', 'aria-label': 'Carte des spots' });
+  const root = svg('svg', { class: 'map-svg', viewBox: `0 0 ${WIDTH} ${HEIGHT}`, preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'false', role: 'group', 'aria-label': 'Carte des spots' });
   const defs = svg('defs');
   const grad = svg('linearGradient', { id: 'sea-grad', x1: '0', y1: '0', x2: '1', y2: '0' });
   grad.append(svg('stop', { offset: '0', 'stop-color': '#0a4f6e' }), svg('stop', { offset: '1', 'stop-color': '#1aa3b8' }));
@@ -68,7 +68,7 @@ export function createMap(container, { onSelect }) {
     swell.append(svg('path', { class: `swell s${i % 3}`, d: `M-40 ${30 + i * 52} q 20 -8 40 0 t 40 0 t 40 0 t 40 0 t 40 0`, fill: 'none' }));
   }
   // Terres du monde (Natural Earth 1:110m, domaine public) : un seul tracé, chargé après la carte locale.
-  const worldSea = svg('rect', { x: -X0, y: W_TOP, width: WORLD, height: W_BOTTOM - W_TOP, class: 'world-sea' });
+  const worldSea = svg('rect', { x: -X0 - WORLD, y: W_TOP - WORLD, width: 3 * WORLD, height: W_BOTTOM - W_TOP + 2 * WORLD, class: 'world-sea' });
   const worldLand = svg('path', { class: 'world-land', d: '', 'clip-path': 'url(#world-clip)' });
   fetch('/data/world.txt').then((r) => (r.ok ? r.text() : '')).then((d) => worldLand.setAttribute('d', d)).catch(() => {});
   const landGroup = svg('g');
@@ -93,13 +93,15 @@ export function createMap(container, { onSelect }) {
   // ---------- Vue (zoom / déplacement) : seul le viewBox change, rien n'est redessiné ----------
 
   const view = { x: 0, y: 0, w: WIDTH, h: HEIGHT };
+  // La vue prend la forme du cadre de la carte : elle le remplit toujours, sans bandes vides.
+  const ratio = () => (root.clientWidth && root.clientHeight ? root.clientHeight / root.clientWidth : HEIGHT / WIDTH);
   let frame = 0;
   const listeners = new Set();
 
   // On peut dézoomer jusqu'à la Terre entière ; la carte fait le tour du monde de gauche à droite.
   function clamp() {
     view.w = Math.min(WORLD, Math.max(WIDTH / MAX_ZOOM, view.w));
-    view.h = view.w * (HEIGHT / WIDTH);
+    view.h = view.w * ratio();
     view.x = Math.min(WORLD - X0 - view.w, Math.max(-X0, view.x));
     const span = W_BOTTOM - W_TOP;
     view.y = view.h >= span ? W_TOP + (span - view.h) / 2 : Math.min(W_BOTTOM - view.h, Math.max(W_TOP, view.y));
@@ -109,7 +111,8 @@ export function createMap(container, { onSelect }) {
     frame = 0;
     clamp();
     root.setAttribute('viewBox', `${view.x.toFixed(1)} ${view.y.toFixed(1)} ${view.w.toFixed(1)} ${view.h.toFixed(1)}`);
-    const k = view.w / WIDTH; // les repères gardent la même taille à l'écran
+    // Les repères et les noms gardent la même taille à l'écran, quelle que soit la largeur de la carte.
+    const k = (view.w / (root.clientWidth || 480)) * (480 / WIDTH);
     for (const m of markers.children) m.setAttribute('transform', `translate(${m.dataset.x} ${m.dataset.y}) scale(${k.toFixed(3)})`);
     towns.style.fontSize = `${(10 * Math.max(k, 0.25)).toFixed(2)}px`; // le texte garde une taille lisible
     towns.style.display = k > 4 ? 'none' : ''; // villes masquées vues de loin
@@ -125,7 +128,7 @@ export function createMap(container, { onSelect }) {
     const ux = view.x + cx * unitsPerPx();
     const uy = view.y + cy * unitsPerPx();
     view.w /= factor;
-    view.h = view.w * (HEIGHT / WIDTH);
+    view.h = view.w * ratio();
     view.x = ux - cx * (view.w / root.clientWidth);
     view.y = uy - cy * (view.w / root.clientWidth);
     schedule();
@@ -217,7 +220,7 @@ export function createMap(container, { onSelect }) {
   function focusOn(point, z = 3) {
     const p = project(point);
     view.w = WIDTH / z;
-    view.h = view.w * (HEIGHT / WIDTH);
+    view.h = view.w * ratio();
     view.x = p.x - view.w / 2;
     view.y = p.y - view.h / 2;
     schedule();
@@ -225,12 +228,17 @@ export function createMap(container, { onSelect }) {
 
   function world() {
     view.w = WORLD;
-    view.h = view.w * (HEIGHT / WIDTH);
+    view.h = view.w * ratio();
     view.x = -X0;
+    view.y = W_TOP + (W_BOTTOM - W_TOP - view.h) / 2;
     schedule();
   }
+  // Vue d'ensemble de la côte basque, cadrée au centre quelle que soit la forme de l'écran.
   function reset() {
-    Object.assign(view, { x: 0, y: 0, w: WIDTH, h: HEIGHT });
+    view.w = Math.max(WIDTH, HEIGHT / ratio());
+    view.h = view.w * ratio();
+    view.x = (WIDTH - view.w) / 2;
+    view.y = (HEIGHT - view.h) / 2;
     schedule();
   }
 
@@ -239,6 +247,10 @@ export function createMap(container, { onSelect }) {
     view.y += dy * view.h * 0.15;
     schedule();
   }
+
+  // Premier cadrage une fois la taille connue, puis suivi des changements de taille (rotation, fenêtre).
+  requestAnimationFrame(reset);
+  new ResizeObserver(() => schedule()).observe(root);
 
   return {
     root, canvas, layerImg, view, project, unproject, zoom,

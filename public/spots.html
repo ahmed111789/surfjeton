@@ -49,34 +49,39 @@
 
     <section class="card map-card" aria-labelledby="map-title">
       <h2 id="map-title" class="visually-hidden">Carte des spots</h2>
-      <div class="map-tools">
-        <button type="button" class="btn secondary small" id="locate">Me situer</button>
-        <span class="hint" id="map-status" aria-live="polite">Touche un spot pour voir sa fiche.</span>
-      </div>
       <div class="map-frame">
         <div id="map" class="map" tabindex="0" aria-label="Carte des spots. Glisse pour te déplacer, pince ou utilise la molette pour zoomer, ou les flèches du clavier et les touches plus et moins." aria-describedby="weather-source"></div>
-        <div class="map-zoom" role="group" aria-label="Zoom">
-          <button type="button" id="zoom-in" aria-label="Zoomer">+</button>
-          <button type="button" id="zoom-out" aria-label="Dézoomer">−</button>
-          <button type="button" id="zoom-reset" aria-label="Revenir sur la côte basque">⤢</button>
-          <button type="button" id="zoom-world" aria-label="Voir la Terre entière">🌍</button>
+
+        <fieldset class="layers" id="layers">
+          <legend class="visually-hidden">Calque météo</legend>
+          <label class="layer-chip"><input type="radio" name="layer" value="none" checked><span>Carte</span></label>
+          <label class="layer-chip"><input type="radio" name="layer" value="wind"><span>💨 Vent</span></label>
+          <label class="layer-chip"><input type="radio" name="layer" value="wave"><span>🌊 Vagues</span></label>
+          <label class="layer-chip"><input type="radio" name="layer" value="sst"><span>💧 Eau</span></label>
+          <label class="layer-chip"><input type="radio" name="layer" value="temp"><span>🌡️ Air</span></label>
+          <label class="layer-chip"><input type="radio" name="layer" value="rain"><span>🌧️ Pluie 48 h</span></label>
+        </fieldset>
+
+        <div class="map-controls">
+          <div class="map-zoom" role="group" aria-label="Position">
+            <button type="button" id="locate" aria-label="Me situer" title="Me situer">📍</button>
+            <button type="button" id="zoom-reset" aria-label="Côte basque" title="Côte basque">🏄</button>
+            <button type="button" id="zoom-world" aria-label="Terre entière" title="Terre entière">🌍</button>
+          </div>
+          <div class="map-zoom" role="group" aria-label="Zoom">
+            <button type="button" id="zoom-in" aria-label="Zoomer" title="Zoomer">+</button>
+            <button type="button" id="zoom-out" aria-label="Dézoomer" title="Dézoomer">−</button>
+          </div>
         </div>
+
+        <p class="map-status" id="map-status" aria-live="polite">Touche un spot pour voir sa fiche.</p>
+
         <div class="map-legend" id="layer-legend" hidden>
           <span class="legend-title"></span>
           <span class="legend-bar"></span>
           <span class="legend-scale"><span class="legend-min"></span><span class="legend-max"></span></span>
         </div>
       </div>
-      <fieldset class="layers" id="layers">
-        <legend>Calque météo</legend>
-        <label class="layer-chip"><input type="radio" name="layer" value="none" checked><span>Aucun</span></label>
-        <label class="layer-chip"><input type="radio" name="layer" value="wind"><span>💨 Vent</span></label>
-        <label class="layer-chip"><input type="radio" name="layer" value="temp"><span>🌡️ Air</span></label>
-        <label class="layer-chip"><input type="radio" name="layer" value="sst"><span>💧 Eau</span></label>
-        <label class="layer-chip"><input type="radio" name="layer" value="wave"><span>🌊 Vagues</span></label>
-        <label class="layer-chip"><input type="radio" name="layer" value="rain"><span>🌧️ Pluie 48 h</span></label>
-      </fieldset>
-      <p class="hint" id="weather-source">La pluie compte : après de fortes pluies, les rejets d'eaux usées augmentent le risque de pollution.</p>
       <p class="legend">
         <span><i class="dot ok"></i>RAS</span>
         <span><i class="dot watch"></i>À surveiller</span>
@@ -84,6 +89,7 @@
         <span><i class="dot unknown"></i>Pas de données récentes</span>
         <span><i class="dot fav">★</i>Favori</span>
       </p>
+      <p class="hint" id="weather-source">La pluie compte : après de fortes pluies, les rejets d'eaux usées augmentent le risque de pollution.</p>
     </section>
 
     <section class="card spot-card" id="spot-card" hidden tabindex="-1" aria-live="polite"></section>

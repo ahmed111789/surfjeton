@@ -237,10 +237,9 @@ document.getElementById('locate').addEventListener('click', async () => {
   mapStatus.textContent = 'Recherche de ta position…';
   try {
     here = await getPosition();
-    mapStatus.textContent = inBounds(here)
-      ? 'Tu es le point bleu. Les spots sont triés du plus proche au plus loin. Ta position reste sur ton téléphone.'
-      : 'Tu es hors de la carte : les spots sont triés par distance. Ta position reste sur ton téléphone.';
+    mapStatus.textContent = 'Tu es le point bleu. Spots triés du plus proche au plus loin. Ta position reste sur ton téléphone.';
     renderAll();
+    map.focusOn(here, inBounds(here) ? 2.5 : 0.05); // n'importe où sur Terre
   } catch (err) {
     mapStatus.textContent = err && err.code === 1 ? 'Localisation refusée.' : 'Position introuvable.';
   }
