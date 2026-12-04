@@ -28,6 +28,22 @@ function areaOf(map, b) {
   const z = map.project({ lat: b.south, lng: b.east });
   return { x: a.x, y: a.y, w: z.x - a.x, h: z.y - a.y };
 }
+// Terres du monde dessinées dans un canvas minuscule (taille de l'image météo) : 1 octet d'alpha par pixel.
+let worldPath = null;
+function landMask(map, zone, w, h) {
+  const d = map.worldPathData();
+  if (!d) return null;
+  worldPath = worldPath || new Path2D(d);
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.setTransform(w / zone.w, 0, 0, h / zone.h, (-zone.x * w) / zone.w, (-zone.y * h) / zone.h);
+  g.fill(worldPath);
+  const data = g.getImageData(0, 0, w, h).data;
+  c.width = 0; // libère tout de suite
+  return data;
+}
 const isLocal = (b) => b.north <= BOUNDS.north + 1e-6 && b.south >= BOUNDS.south - 1e-6 && b.west >= BOUNDS.west - 1e-6 && b.east <= BOUNDS.east + 1e-6;
 
 export const LAYERS = {
@@ -105,6 +121,12 @@ export async function renderHeat(map, weather, layerName) {
       img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 150;
     }
   }
+  // Mer seulement (eau, vagues) hors de la côte basque : les pixels de terre deviennent transparents.
+  // Masque calculé une fois sur ces 48 pixels, au lieu d'un masque SVG coûteux à chaque image.
+  if (layer.sea && !isLocal(weather.bounds)) {
+    const land = landMask(map, zone, GW, GH);
+    if (land) for (let i = 0; i < GW * GH; i++) if (land[i * 4 + 3] > 127) img.data[i * 4 + 3] = 0;
+  }
   ctx.putImageData(img, 0, 0);
   const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
   c.width = 0; // libère la mémoire du canvas temporaire
@@ -156,7 +178,9 @@ export function createWind(map, weather) {
   let raf = 0;
   let dpr = 1;
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5); // plafonné : la mémoire du canvas croît au carré
+    // Densité plafonnée puis réduite à 75 % : la mémoire du canvas croît au carré (−44 % de pixels),
+    // et de fines traînées en mouvement restent nettes à l'œil.
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5) * 0.75;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     canvas.width = Math.round(w * dpr);

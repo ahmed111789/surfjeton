@@ -29,9 +29,9 @@ qui affiche une page simple sans JavaScript environ 45 à 50 Mo : c'est le coût
 | Line-up : après 10 séries jouées | **80,2 Mo** | 1,95 Mo | 27 Ko |
 | SurfTok : vidéo en lecture, 3 clips défilés | **84,3 Mo** | 1,0 Mo | 27 Ko |
 | Spots : carte + vent animé | **85,4 Mo** | 2,08 Mo | 53 Ko |
-| Spots : tous les calques, côte + Tunisie + monde | **87,9 Mo** | — | 54 Ko |
+| Spots : tour complet — 5 calques × (monde, Tunisie, côte basque) puis 10 déplacements/zooms | **95,1 Mo** (pic) | 2,75 Mo | 54 Ko |
 
-**La page la plus lourde reste sous 88 Mo, soit plus de 3 fois sous la limite du défi.**
+**Même après le tour complet de la carte avec tous les calques, l'onglet reste sous 96 Mo : plus de 3 fois sous la limite du défi.** Sans forcer le ramasse-miettes, des déchets temporaires peuvent faire monter brièvement l'onglet jusqu'à ~106 Mo, avant que le navigateur ne les libère de lui-même.
 
 ### Avant / après, mesuré
 
@@ -65,15 +65,16 @@ qui affiche une page simple sans JavaScript environ 45 à 50 Mo : c'est le coût
    (31 Ko compressés). Du monde à la plage, tous les zooms réutilisent ce tracé.
 8 bis. **Météo du monde entier sans tuiles** : pour la zone affichée, le serveur renvoie 7 × 7 points (quelques Ko),
    en cache pour tous ; chaleur en 48 pixels de large, vent avec les mêmes 260 particules, masque des mers fait du
-   même tracé des terres. Mesuré : 87,9 Mo après tous les calques, sur la côte, en Tunisie et sur la Terre entière.
+   même tracé des terres, rasterisé une fois dans un canvas de 48 pixels (pas de masque SVG). Mesuré : 95,1 Mo au pire,
+   après les 5 calques sur la Terre entière, la Tunisie et la côte basque puis 10 déplacements.
 9. **Zoom et déplacement sans rien redessiner** : seul l'attribut `viewBox` change, une fois par image.
 10. **Un seul écouteur d'événements** pour tous les repères (délégation).
 11. **Carte de chaleur de 48 × 38 pixels**, agrandie et lissée par le navigateur.
 12. **Vent : 260 particules dans un seul `Float32Array`** (3 Ko) réutilisé à chaque image : aucun objet
     créé, rien pour le ramasse-miettes. Les particules ne naissent que sur la zone où le vent est connu.
 13. **Traînées sans second tampon** : l'image précédente est estompée sur place (`destination-in`).
-14. **Densité du canvas plafonnée à 1,5** : sa mémoire croît avec le carré de la densité, soit 4 fois
-    moins qu'en densité 3.
+14. **Densité du canvas du vent plafonnée à 1,5 puis réduite à 75 %** : sa mémoire croît avec le carré de
+    la densité, soit environ 7 fois moins qu'en densité 3.
 15. **Animations en pause** quand la carte sort de l'écran (`IntersectionObserver`) ou que l'onglet est caché.
 16. **Modules chargés à la demande** (`import()`) : calques météo et panneau Data Detective.
 

@@ -70,13 +70,8 @@ export function createMap(container, { onSelect }) {
   // Terres du monde (Natural Earth 1:110m, domaine public) : un seul tracé, chargé après la carte locale.
   const worldSea = svg('rect', { x: -X0 - WORLD, y: W_TOP - WORLD, width: 3 * WORLD, height: W_BOTTOM - W_TOP + 2 * WORLD, class: 'world-sea' });
   const worldLand = svg('path', { id: 'world-land', class: 'world-land', d: '', 'clip-path': 'url(#world-clip)' });
-  const maskLand = svg('path', { d: '', fill: '#000', 'clip-path': 'url(#world-clip)' });
-  // Zone du masque = l'image météo elle-même (valeur par défaut) : rendu net et peu de mémoire.
-  const seaMask = svg('mask', { id: 'sea-mask', maskContentUnits: 'userSpaceOnUse' });
-  seaMask.append(svg('rect', { x: -X0 - WORLD, y: W_TOP - WORLD, width: 3 * WORLD, height: W_BOTTOM - W_TOP + 2 * WORLD, fill: '#fff' }), maskLand,
-    svg('polygon', { points: `${coastPts} ${WIDTH + 40},${HEIGHT} ${WIDTH + 40},0`, fill: '#000' })); // côte basque détaillée
-  defs.append(seaMask);
-  fetch('/data/world.txt').then((r) => (r.ok ? r.text() : '')).then((d) => { worldLand.setAttribute('d', d); maskLand.setAttribute('d', d); }).catch(() => {});
+  let worldData = '';
+  fetch('/data/world.txt').then((r) => (r.ok ? r.text() : '')).then((d) => { worldData = d; worldLand.setAttribute('d', d); }).catch(() => {});
   const landGroup = svg('g');
   landGroup.append(
     svg('polygon', { points: `${coastPts} ${WIDTH + 40},${HEIGHT} ${WIDTH + 40},0`, class: 'land' }),
@@ -277,9 +272,10 @@ export function createMap(container, { onSelect }) {
     setSpots, focusOn, reset, pan,
     zoomIn: () => zoomAt(2.5), zoomOut: () => zoomAt(1 / 2.5), world,
     clipSea(on, local = true) {
-      layerImg.removeAttribute('clip-path'); layerImg.removeAttribute('mask');
+      // Côte basque : découpe exacte ; ailleurs, la terre est déjà transparente dans l'image météo.
       if (on && local) layerImg.setAttribute('clip-path', 'url(#sea-clip)');
-      else if (on) layerImg.setAttribute('mask', 'url(#sea-mask)'); // ailleurs : masque des terres du monde
-    }
+      else layerImg.removeAttribute('clip-path');
+    },
+    worldPathData: () => worldData
   };
 }
