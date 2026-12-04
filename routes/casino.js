@@ -48,11 +48,11 @@ async function settle(device) {
   }
 }
 
-async function state(device) {
+async function state(device, token) {
   const target = parisDay(1);
   const yesterday = parisDay(-1);
   const [odds, past, winner] = await Promise.all([
-    oddsFor(target),
+    oddsFor(target, token),
     query('SELECT payload FROM casino_days WHERE day = $1', [yesterday]),
     winnerOf(yesterday)
   ]);
@@ -82,7 +82,8 @@ async function state(device) {
 export default async function handler(req, res) {
   try {
     const device = deviceIdFrom(req);
-    if (req.method === 'GET') return send(res, 200, await state(device));
+    const token = req.headers['x-vercel-oidc-token'];
+    if (req.method === 'GET') return send(res, 200, await state(device, token));
 
     if (req.method === 'POST') {
       if (!device) throw fail('Appareil inconnu', 400);
@@ -90,7 +91,7 @@ export default async function handler(req, res) {
       const stake = Math.floor(Number(amount));
       if (!Number.isFinite(stake) || stake < 1 || stake > MAX_BET) throw fail(`Mise entre 1 et ${MAX_BET} jetons.`);
       const target = parisDay(1);
-      const line = (await oddsFor(target)).table.find((t) => t.id === spot);
+      const line = (await oddsFor(target, token)).table.find((t) => t.id === spot);
       if (!line) throw fail('Spot inconnu');
       if (line.closed) throw fail('Table fermée : des symptômes ont été signalés récemment sur ce spot.');
       await settle(device);
@@ -101,7 +102,7 @@ export default async function handler(req, res) {
         [randomUUID(), device, spot, target, stake, line.odds]
       );
       await query(`DELETE FROM casino_bets WHERE created_at < now() - interval '${RETENTION}'`);
-      return send(res, 201, await state(device));
+      return send(res, 201, await state(device, token));
     }
 
     return methodNotAllowed(res, ['GET', 'POST']);
