@@ -101,6 +101,7 @@
       <h2 id="map-title">Carte et météo</h2>
       <ol class="tricks" start="9">
         <li><strong>Carte vectorielle dessinée sur place</strong> (SVG de quelques Ko) au lieu de tuiles d'images : une vue en tuiles de 256 px, c'est une vingtaine d'images décodées, environ 5 Mo.</li>
+        <li><strong>La Terre entière en 65 Ko.</strong> Les contours des terres (Natural Earth 1:110m) sont projetés une fois pour toutes (<code>scripts/build-world.mjs</code>) en un seul tracé SVG en nombres entiers, chargé après la carte locale (31 Ko compressés). Du monde entier à la plage, tous les zooms réutilisent ce tracé : 0 tuile, 0 image. Mesuré : 67,3 Mo pour l'onglet sur la côte, 67,7 Mo vue sur la Terre entière.</li>
         <li><strong>Zoom et déplacement sans redessiner.</strong> Seul l'attribut <code>viewBox</code> change, une fois par image (<code>requestAnimationFrame</code>).</li>
         <li><strong>Un seul écouteur d'événements</strong> pour tous les repères (délégation), au lieu d'un par repère.</li>
         <li><strong>Carte de chaleur minuscule.</strong> Calculée sur 48 × 38 pixels (7,3 Ko), puis agrandie et lissée par le navigateur. Un canvas plein écran sur un téléphone en densité 3 pèserait environ 4,8 Mo.</li>
