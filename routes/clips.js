@@ -45,9 +45,11 @@ async function feed(req, me) {
   const rows = await query(
     `SELECT c.id, c.spot_id, c.caption, c.visibility, c.video_url, c.poster_url, c.duration_s, c.created_at,
             u.pseudo, u.influencer, c.user_id = $1 AS mine, c.hidden,
-            (SELECT COUNT(*)::int FROM clip_likes l WHERE l.clip_id = c.id) AS likes,
-            EXISTS (SELECT 1 FROM clip_likes l WHERE l.clip_id = c.id AND l.user_id = $1) AS liked
+            COALESCE(lk.likes, 0) AS likes, COALESCE(lk.liked, false) AS liked
      FROM clips c JOIN users u ON u.id = c.user_id
+     -- Un seul passage sur les « j'aime » de chaque clip (compte + « aimé par moi »).
+     LEFT JOIN LATERAL (SELECT COUNT(*)::int AS likes, bool_or(l.user_id = $1) AS liked
+                        FROM clip_likes l WHERE l.clip_id = c.id) lk ON true
      WHERE ${where}
      ORDER BY c.created_at + CASE WHEN u.influencer AND '${tab}' = 'foryou' THEN interval '3 days' ELSE interval '0' END DESC
      LIMIT ${PAGE} OFFSET ${offset}`,

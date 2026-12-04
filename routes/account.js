@@ -12,6 +12,7 @@ async function profile(user) {
   const [counts] = await query(
     `SELECT (SELECT COUNT(*)::int FROM clips WHERE user_id = $1) AS clips,
             (SELECT COUNT(*)::int FROM friendships WHERE status = 'accepted' AND (user_a = $1 OR user_b = $1)) AS friends,
+            -- greenskill-ignore G09 : requête d'une seule ligne, chaque sous-requête s'exécute une fois.
             (SELECT COUNT(*)::int FROM clip_likes l JOIN clips c ON c.id = l.clip_id WHERE c.user_id = $1) AS likes`,
     [user.id]
   );

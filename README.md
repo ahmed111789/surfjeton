@@ -26,6 +26,17 @@ Le surfeur note sa session en quelques secondes (spot, horaires, fréquentation,
 - PostgreSQL : Neon si `DATABASE_URL` est défini ; sinon PGlite (PostgreSQL embarqué) dont la sauvegarde est chiffrée en AES-256-GCM dans Vercel Blob (Paris). En local : PGlite en mémoire.
 - Aucune ressource externe : police, images et scripts sont servis par le site (CSP `default-src 'self'`).
 
+## GreenSkill (analyse de sobriété)
+
+Skill dans `.claude/skills/greenskill-analyser` : se déclenche quand on demande de réduire la consommation
+ou via `/greenskill-analyser`. L'analyseur tourne aussi seul :
+
+```bash
+node .claude/skills/greenskill-analyser/scripts/scan.mjs . --min=warn
+```
+
+Résultats et mesures avant/après : [GREENSKILL-RAPPORT.md](GREENSKILL-RAPPORT.md).
+
 ## Lancer en local
 
 ```bash

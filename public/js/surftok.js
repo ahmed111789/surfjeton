@@ -89,6 +89,7 @@ function clipView(c) {
   sound.addEventListener('click', () => {
     muted = !muted;
     player.muted = muted;
+    // greenskill-ignore G10 : une seule recherche par clic sur le bouton son, pas dans une boucle.
     feed.querySelectorAll('.tok-action[aria-label^="Activer"] .ico').forEach((i) => { i.textContent = muted ? '🔇' : '🔊'; });
   });
   report.addEventListener('click', () => (me ? openReport(article, c) : askLogin(article)));

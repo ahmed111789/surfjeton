@@ -147,15 +147,13 @@ export async function flushQueue() {
   flushing = true;
   const remaining = [];
   let sent = 0;
-  for (const item of items) {
-    try {
-      await api('/api/sessions', { method: 'POST', body: item, device });
-      sent++;
-    } catch (err) {
-      // Une session refusée (données invalides) ne sera jamais acceptée : on l'abandonne.
-      if (err.status !== 422) remaining.push(item);
-    }
-  }
+  // Envois en parallèle : un seul temps d'attente réseau au lieu d'un par session.
+  const results = await Promise.allSettled(items.map((item) => api('/api/sessions', { method: 'POST', body: item, device })));
+  results.forEach((r, i) => {
+    if (r.status === 'fulfilled') sent++;
+    // Une session refusée (données invalides) ne sera jamais acceptée : on l'abandonne.
+    else if (r.reason?.status !== 422) remaining.push(items[i]);
+  });
   store.set(KEYS.queue, remaining);
   flushing = false;
   if (sent) document.dispatchEvent(new CustomEvent('sj:synced', { detail: { sent } }));

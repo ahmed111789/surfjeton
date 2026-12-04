@@ -9,6 +9,16 @@ const iso = (d) => d.toISOString().slice(0, 10);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const chance = (p) => Math.random() < p;
 
+async function insertMany(query, table, columns, rows, chunk = 60) {
+  const width = columns.split(',').length;
+  for (let i = 0; i < rows.length; i += chunk) {
+    const part = rows.slice(i, i + chunk);
+    const values = part.map((_, r) => `(${Array.from({ length: width }, (__, c) => `$${r * width + c + 1}`).join(', ')})`).join(', ');
+    // greenskill-ignore G05 : 5 paquets au total, envoyés en série pour ne pas saturer la connexion.
+    await query(`INSERT INTO ${table} (${columns}) VALUES ${values} ON CONFLICT DO NOTHING`, part.flat());
+  }
+}
+
 export async function seed(query) {
   const devices = Array.from({ length: 24 }, () => randomUUID());
   const today = new Date();
@@ -59,26 +69,26 @@ export async function seed(query) {
       swimmers: 0, riders: 8, products: [], pollution: ['rien'], rating: 4 });
   }
 
-  for (const r of rows) {
+  // Insertions groupées : une requête par paquet de lignes au lieu d'une par ligne.
+  const sessionRows = rows.map((r) => {
     const [h1, m1] = r.start.split(':').map(Number);
     const [h2, m2] = r.end.split(':').map(Number);
-    await query(
-      `INSERT INTO sessions (id, device_id, spot_id, session_date, start_time, end_time, duration_min,
-         swimmers, riders, boats_fishing, boats_leisure, boats_sailing, products, pollution, rating)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) ON CONFLICT DO NOTHING`,
-      [r.id, r.device, r.spot, r.date, r.start, r.end, h2 * 60 + m2 - (h1 * 60 + m1),
-        r.swimmers, r.riders, chance(0.3) ? 1 : 0, chance(0.2) ? 1 : 0, chance(0.2) ? 1 : 0,
-        r.products, r.pollution, r.rating]
-    );
+    return [r.id, r.device, r.spot, r.date, r.start, r.end, h2 * 60 + m2 - (h1 * 60 + m1),
+      r.swimmers, r.riders, chance(0.3) ? 1 : 0, chance(0.2) ? 1 : 0, chance(0.2) ? 1 : 0,
+      r.products, r.pollution, r.rating];
+  });
+  await insertMany(query, 'sessions',
+    'id, device_id, spot_id, session_date, start_time, end_time, duration_min, swimmers, riders, boats_fishing, boats_leisure, boats_sailing, products, pollution, rating',
+    sessionRows);
+
+  const healthRows = [];
+  for (const r of rows) {
     const daysAgo = Math.round((today - new Date(`${r.date}T12:00:00Z`)) / DAY);
     if (r.sick || (daysAgo < 180 && chance(0.35))) {
-      await query(
-        `INSERT INTO health_reports (session_id, device_id, spot_id, session_date, symptoms, consent_at)
-         VALUES ($1,$2,$3,$4,$5, now()) ON CONFLICT DO NOTHING`,
-        [r.id, r.device, r.spot, r.date, r.sick ? [r.sick] : ['rien']]
-      );
+      healthRows.push([r.id, r.device, r.spot, r.date, r.sick ? [r.sick] : ['rien'], new Date().toISOString()]);
     }
   }
+  await insertMany(query, 'health_reports', 'session_id, device_id, spot_id, session_date, symptoms, consent_at', healthRows);
   return rows.length;
 }
 

@@ -13,7 +13,10 @@ const apiDir = path.join(root, 'api');
 const port = Number(process.env.PORT || 3000);
 
 const pg = new PGlite(process.env.PGLITE_DIR);
-globalThis.__surfjetonLocalDb = { query: async (text, params) => (await pg.query(text, params)).rows };
+globalThis.__surfjetonLocalDb = {
+  query: async (text, params) => (await pg.query(text, params)).rows,
+  batch: (statements) => pg.exec(statements.join(';\n'))
+};
 process.env.SURFRIDER_PASSWORD ??= 'surfrider';
 process.env.SESSION_SECRET ??= 'dev-secret';
 process.env.WEATHER_DEMO ??= '1';
