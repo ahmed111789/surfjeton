@@ -414,7 +414,7 @@ details summary { cursor: pointer; font-weight: 600; margin-top: .8rem; color: v
 .consent-box { font-weight: 400; margin: .5rem 0; }
 .health-card { border-top: 6px solid var(--coral); }
 .actions.tight { margin-top: .5rem; }
-.me, .me-pulse, .town, .swell { pointer-events: none; }
+.me, .me-pulse, .me-group, .town, .swell { pointer-events: none; }
 @media (max-width: 40rem) {
   .ocean {
     background:

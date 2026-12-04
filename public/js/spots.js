@@ -239,7 +239,8 @@ document.getElementById('locate').addEventListener('click', async () => {
     here = await getPosition();
     mapStatus.textContent = 'Tu es le point bleu. Spots triés du plus proche au plus loin. Ta position reste sur ton téléphone.';
     renderAll();
-    map.focusOn(here, inBounds(here) ? 2.5 : 0.05); // n'importe où sur Terre
+    // Côte basque : zoom de plage ; ailleurs, zoom régional (le tracé mondial est simplifié).
+    map.focusOn(here, inBounds(here) ? 2.5 : 0.12);
   } catch (err) {
     mapStatus.textContent = err && err.code === 1 ? 'Localisation refusée.' : 'Position introuvable.';
   }

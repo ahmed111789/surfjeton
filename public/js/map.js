@@ -172,10 +172,19 @@ export function createMap(container, { onSelect }) {
   };
   root.addEventListener('pointerup', release);
   root.addEventListener('pointercancel', release);
+  // Double-clic (ou double toucher) : zoom ×2,5 sur ce point, comme sur les cartes habituelles.
+  root.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    const rect = root.getBoundingClientRect();
+    zoomAt(e.shiftKey ? 1 / 2.5 : 2.5, e.clientX - rect.left, e.clientY - rect.top);
+  });
+
   root.addEventListener('wheel', (e) => {
     e.preventDefault();
     const rect = root.getBoundingClientRect();
-    zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - rect.left, e.clientY - rect.top);
+    // Zoom proportionnel au geste : une molette ou un pavé tactile zooment vite et en douceur.
+    const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+    zoomAt(Math.exp(-Math.max(-300, Math.min(300, dy)) * 0.006), e.clientX - rect.left, e.clientY - rect.top);
   }, { passive: false });
 
   // Un seul écouteur pour tous les repères (délégation d'événements).
@@ -196,7 +205,8 @@ export function createMap(container, { onSelect }) {
 
   function setSpots(spots, { selected, isFav, here }) {
     const frag = document.createDocumentFragment();
-    for (const s of spots.filter(inBounds)) {
+    // Tous les spots, où qu'ils soient sur Terre.
+    for (const s of spots.filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng))) {
       const p = project(s);
       const g = svg('g', {
         class: `marker ${s.status?.level || 'unknown'}${s.public ? '' : ' pending'}${selected === s.id ? ' selected' : ''}`,
@@ -208,12 +218,15 @@ export function createMap(container, { onSelect }) {
       if (selected === s.id) g.append(svg('text', { class: 'pin-label', x: -14, y: 4, 'text-anchor': 'end' }, s.name));
       frag.append(g);
     }
+    // Ta position, partout sur Terre, à taille fixe à l'écran (comme les repères).
+    if (here) {
+      const p = project(here);
+      const me = svg('g', { class: 'me-group', 'data-x': p.x.toFixed(1), 'data-y': p.y.toFixed(1), 'aria-hidden': 'true' });
+      me.append(svg('circle', { r: 16, class: 'me-pulse' }), svg('circle', { r: 7, class: 'me' }));
+      frag.prepend(me);
+    }
     markers.replaceChildren(frag);
     meLayer.replaceChildren();
-    if (here && inBounds(here)) {
-      const p = project(here);
-      meLayer.append(svg('circle', { cx: p.x, cy: p.y, r: 14, class: 'me-pulse' }), svg('circle', { cx: p.x, cy: p.y, r: 6, class: 'me' }));
-    }
     apply();
   }
 
@@ -256,7 +269,7 @@ export function createMap(container, { onSelect }) {
     root, canvas, layerImg, view, project, unproject, zoom,
     onView: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     setSpots, focusOn, reset, pan,
-    zoomIn: () => zoomAt(1.5), zoomOut: () => zoomAt(1 / 1.5), world,
+    zoomIn: () => zoomAt(2.5), zoomOut: () => zoomAt(1 / 2.5), world,
     clipSea(on) { if (on) layerImg.setAttribute('clip-path', 'url(#sea-clip)'); else layerImg.removeAttribute('clip-path'); }
   };
 }
