@@ -48,15 +48,29 @@ node .claude/skills/greenskill-analyser/scripts/scan.mjs . --min=warn
 
 Résultats et mesures avant/après : [GREENSKILL-RAPPORT.md](GREENSKILL-RAPPORT.md).
 
-## Lancer en local
+## Lancer en local (jury)
+
+Le plus simple : le site est en ligne sur **https://surfjeton.vercel.app**.
+
+Pour le lancer sur votre machine, il suffit de **Node.js 22** (Windows, macOS ou Linux) :
 
 ```bash
 npm install
-npm run dev   # http://localhost:3000, mot de passe Surfrider : surfrider
-SEED=1 npm run dev   # avec des données de démonstration fictives
+npm start          # puis ouvrir http://localhost:3000
 ```
 
-Pour remplir la base de production avec les mêmes données fictives : `DATABASE_URL=... node scripts/seed.js`.
+- **Aucune base de données à installer** : SurfJeton embarque PostgreSQL (PGlite). La base est créée
+  automatiquement dans le dossier `.data/` et **conservée entre deux lancements**.
+- **Données de démonstration** (fictives) ajoutées automatiquement au premier lancement, pour que les
+  spots, alertes et statistiques soient déjà remplis.
+- Repartir de zéro : `npm run reset` puis `npm start`.
+- Espace Surfrider en local : mot de passe `surfrider`.
+- Sans connexion internet, la météo passe en valeurs simulées ; tout le reste fonctionne.
+
+Autres commandes : `npm run bench` (résultats du réseau du Line-up), `npm run train` (le réentraîner),
+`npm run greenskill` (analyse de sobriété).
+
+Pour remplir une base de production avec les mêmes données fictives : `DATABASE_URL=... node scripts/seed.js`.
 
 ## Variables d'environnement (production)
 
