@@ -20,7 +20,7 @@ Mesures reproductibles avec PGlite (même moteur que la base de démonstration),
 |---|---|---|---|---|---|
 | G05 migrations instruction par instruction | `lib/db.js` | 19 allers-retours | 1 aller-retour | −95 % d'appels (sur Neon : 19 requêtes HTTP → 1 transaction) | `batch()` : tout le schéma envoyé d'un coup (`exec` PGlite, `sql.transaction` Neon) |
 | G05 données de démo ligne par ligne | `scripts/seed.js` | 280 requêtes, 121 ms | 5 requêtes, 19 ms | −98 % de requêtes, ×6 plus rapide | `INSERT` multi-lignes par paquets de 60 |
-| G09 « j'aime » comptés par sous-requêtes | `routes/clips.js` | 1,8 ms / requête du fil (2 000 clips, 30 000 j'aime) | 0,4–0,6 ms | ×3 à ×4 moins de CPU base | un seul `LEFT JOIN LATERAL` qui calcule le compte et « aimé par moi » |
+| G09 « j'aime » comptés par sous-requêtes | `routes/clips.js` | 1,8 ms / requête du fil (2 000 clips, 30 000 j'aime) | 0,4 à 0,6 ms | ×3 à ×4 moins de CPU base | un seul `LEFT JOIN LATERAL` qui calcule le compte et « aimé par moi » |
 | G05 envoi des sessions hors ligne une par une | `public/js/app.js` | N × latence réseau | 1 × latence réseau | 5 sessions en attente : ~5 RTT → ~1 RTT (estimé) | `Promise.allSettled`, même gestion des refus (422 abandonnée, le reste gardé) |
 | H02 vidéo de la caméra préchargée | `surftok.html` | `preload` par défaut | `preload="none"` | aucun tampon vidéo tant que la caméra n'est pas ouverte | attribut ajouté |
 

@@ -13,7 +13,7 @@ Niveaux : élevé, moyen ou mineur.
 | G04 | moyen | mémoire (GC) | `new`, `[]`, `{}` dans une boucle d'animation | une allocation par image ⇒ pauses du ramasse-miettes | pré-allouer (`Float32Array`) et réutiliser | objets très petits hors chemin chaud |
 | G05 | élevé | E/S + latence | `await` dans une boucle `for`/`while` | N allers-retours en série (N+1) | requête groupée (`ANY($1)`, `INSERT` multi-lignes) ou `Promise.all(Settled)` | ordre obligatoire (journal), script lancé une fois |
 | G06 | élevé | E/S bloquante | `readFileSync`/`writeFileSync` côté serveur hors scripts | bloque toutes les requêtes du processus | version `fs/promises`, ou lecture unique au démarrage | lecture au chargement du module |
-| G07 | moyen | E/S + mémoire | `SELECT *` | colonnes inutiles transférées et désérialisées | lister les colonnes utiles | tables de 2–3 colonnes |
+| G07 | moyen | E/S + mémoire | `SELECT *` | colonnes inutiles transférées et désérialisées | lister les colonnes utiles | tables de 2 à 3 colonnes |
 | G08 | mineur | E/S + mémoire | `ORDER BY` sans `LIMIT` | toute la table triée et renvoyée | paginer / limiter | listes bornées par construction |
 | G09 | moyen | CPU base | sous-requête corrélée (`alias.colonne`) dans le `SELECT` | exécutée une fois par ligne retournée | `LEFT JOIN` sur un agrégat ou `LEFT JOIN LATERAL` unique | requête d'une seule ligne |
 | G10 | moyen | CPU | `querySelector(All)` dans une boucle | parcours du DOM à chaque tour | chercher une fois avant / délégation d'événements | appel dans un gestionnaire de clic |
