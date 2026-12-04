@@ -80,7 +80,7 @@ export const FACE_WORDS = ['Mauvaise', 'Bof', 'Correcte', 'Bonne', 'Excellente']
 // Pages comptées par la mesure d'audience maison.
 export const TRACKED_PAGES = [
   '/', '/log', '/spots', '/surftok', '/compte', '/optimisations', '/sessions', '/surfrider',
-  '/mentions-legales', '/confidentialite', '/statistiques', '/404'
+  '/casino', '/mentions-legales', '/confidentialite', '/statistiques', '/404'
 ];
 
 export const spotById = (id, list = SPOTS) => list.find((s) => s.id === id);
