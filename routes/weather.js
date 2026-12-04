@@ -38,7 +38,7 @@ function grid(BOUNDS) {
 
 async function fetchJson(url) {
   const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text()).slice(0, 160)}`);
   const data = await res.json();
   return Array.isArray(data) ? data : [data];
 }
@@ -95,6 +95,7 @@ export default async function handler(req, res) {
     return send(res, 200, { source: 'Open-Meteo', updated: new Date().toISOString(), bounds, n: N, points: data },
       { 'Cache-Control': 'public, max-age=600, s-maxage=1800, stale-while-revalidate=600' });
   } catch (err) {
+    console.error('Météo indisponible :', err.message, JSON.stringify(bounds));
     if (process.env.WEATHER_DEMO) {
       return send(res, 200, { source: 'simulation', updated: new Date().toISOString(), bounds, n: N, points: simulated(points) });
     }
