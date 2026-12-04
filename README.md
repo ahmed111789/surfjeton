@@ -26,6 +26,10 @@ Le surfeur note sa session en quelques secondes (spot, horaires, fréquentation,
 - PostgreSQL : Neon si `DATABASE_URL` est défini ; sinon PGlite (PostgreSQL embarqué) dont la sauvegarde est chiffrée en AES-256-GCM dans Vercel Blob (Paris). En local : PGlite en mémoire.
 - Aucune ressource externe : police, images et scripts sont servis par le site (CSP `default-src 'self'`).
 
+## Mémoire (défi « Prends tes ailes ! »)
+
+Toutes les pages restent sous 100 Mo (onglet entier). Mesures et astuces : [REDBULL-MEMOIRE.md](REDBULL-MEMOIRE.md).
+
 ## Le Line-up (défi « All in sur l'expérience utilisateur »)
 
 Blackjack des vagues : les vagues d'une série, générées à partir de la houle réelle du spot, arrivent une à une ;
