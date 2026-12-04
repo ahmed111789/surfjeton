@@ -1,4 +1,4 @@
-// Carte interactive de la côte basque : déplacement, zoom, pincement, calques météo.
+// Carte interactive : la Terre entière, avec la côte basque en détail. Déplacement, zoom, pincement, calques météo.
 // Tout est dessiné sur place (SVG + un seul canvas) : aucune tuile, aucune bibliothèque.
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -7,8 +7,25 @@ const SCALE = 1000;
 const KX = Math.cos((43.5 * Math.PI) / 180);
 export const WIDTH = (BOUNDS.east - BOUNDS.west) * KX * SCALE;
 export const HEIGHT = (BOUNDS.north - BOUNDS.south) * SCALE;
-export const project = ({ lat, lng }) => ({ x: (lng - BOUNDS.west) * KX * SCALE, y: (BOUNDS.north - lat) * SCALE });
-const unproject = (x, y) => ({ lat: BOUNDS.north - y / SCALE, lng: BOUNDS.west + x / (KX * SCALE) });
+
+// Projection de Mercator du monde entier, à la même échelle que la carte locale (1 000 unités par degré
+// de latitude sur la côte basque) et décalée pour que le coin nord-ouest de la côte reste en (0, 0) :
+// les spots, la côte détaillée et les calques météo gardent exactement leurs coordonnées.
+const WORLD = 360 * SCALE * KX;
+const mx = (lng) => ((lng + 180) / 360) * WORLD;
+const my = (lat) => {
+  const p = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180;
+  return (WORLD / (2 * Math.PI)) * (Math.PI - Math.log(Math.tan(Math.PI / 4 + p / 2)));
+};
+const X0 = mx(BOUNDS.west);
+const Y0 = my(BOUNDS.north);
+const W_TOP = my(84) - Y0;
+const W_BOTTOM = my(-60) - Y0;
+export const project = ({ lat, lng }) => ({ x: mx(lng) - X0, y: my(lat) - Y0 });
+const unproject = (x, y) => ({
+  lat: (Math.atan(Math.sinh(Math.PI - ((y + Y0) * 2 * Math.PI) / WORLD)) * 180) / Math.PI,
+  lng: ((x + X0) / WORLD) * 360 - 180
+});
 export const inBounds = ({ lat, lng }) => lat <= BOUNDS.north && lat >= BOUNDS.south && lng >= BOUNDS.west && lng <= BOUNDS.east;
 
 const COAST = [
@@ -40,16 +57,23 @@ export function createMap(container, { onSelect }) {
   grad.append(svg('stop', { offset: '0', 'stop-color': '#0a4f6e' }), svg('stop', { offset: '1', 'stop-color': '#1aa3b8' }));
   const seaClip = svg('clipPath', { id: 'sea-clip' });
   seaClip.append(svg('polygon', { points: `${coastPts} 0,${HEIGHT} 0,0` }));
-  defs.append(grad, seaClip);
+  // Le tracé mondial (grossier) est découpé autour de la côte basque, dessinée en détail.
+  const worldClip = svg('clipPath', { id: 'world-clip' });
+  worldClip.append(svg('path', { 'clip-rule': 'evenodd', d: `M${-X0} ${W_TOP}h${WORLD}V${W_BOTTOM}H${-X0}Z M1 1H${WIDTH - 1}V${HEIGHT - 1}H1Z` }));
+  defs.append(grad, seaClip, worldClip);
 
   const layerImg = svg('image', { x: 0, y: 0, width: WIDTH, height: HEIGHT, preserveAspectRatio: 'none', class: 'heat', visibility: 'hidden' });
   const swell = svg('g', { class: 'swells' });
   for (let i = 0; i < 7; i++) {
     swell.append(svg('path', { class: `swell s${i % 3}`, d: `M-40 ${30 + i * 52} q 20 -8 40 0 t 40 0 t 40 0 t 40 0 t 40 0`, fill: 'none' }));
   }
+  // Terres du monde (Natural Earth 1:110m, domaine public) : un seul tracé, chargé après la carte locale.
+  const worldSea = svg('rect', { x: -X0, y: W_TOP, width: WORLD, height: W_BOTTOM - W_TOP, class: 'world-sea' });
+  const worldLand = svg('path', { class: 'world-land', d: '', 'clip-path': 'url(#world-clip)' });
+  fetch('/data/world.txt').then((r) => (r.ok ? r.text() : '')).then((d) => worldLand.setAttribute('d', d)).catch(() => {});
   const landGroup = svg('g');
   landGroup.append(
-    svg('polygon', { points: `${coastPts} ${WIDTH},${HEIGHT} ${WIDTH},0`, class: 'land' }),
+    svg('polygon', { points: `${coastPts} ${WIDTH + 40},${HEIGHT} ${WIDTH + 40},0`, class: 'land' }),
     svg('polyline', { points: coastPts, class: 'beach' }));
   const towns = svg('g', { class: 'towns' });
   for (const [name, lat, lng] of TOWNS) {
@@ -59,7 +83,7 @@ export function createMap(container, { onSelect }) {
   const meLayer = svg('g');
   const markers = svg('g', { class: 'markers' });
 
-  root.append(defs, svg('rect', { width: WIDTH, height: HEIGHT, fill: 'url(#sea-grad)' }), swell, landGroup, layerImg, towns, meLayer, markers);
+  root.append(defs, worldSea, worldLand, svg('rect', { width: WIDTH, height: HEIGHT, class: 'world-sea' }), swell, landGroup, layerImg, towns, meLayer, markers);
 
   const canvas = document.createElement('canvas');
   canvas.className = 'map-canvas';
@@ -72,11 +96,13 @@ export function createMap(container, { onSelect }) {
   let frame = 0;
   const listeners = new Set();
 
+  // On peut dézoomer jusqu'à la Terre entière ; la carte fait le tour du monde de gauche à droite.
   function clamp() {
-    view.w = Math.min(WIDTH, Math.max(WIDTH / MAX_ZOOM, view.w));
+    view.w = Math.min(WORLD, Math.max(WIDTH / MAX_ZOOM, view.w));
     view.h = view.w * (HEIGHT / WIDTH);
-    view.x = Math.min(WIDTH - view.w, Math.max(0, view.x));
-    view.y = Math.min(HEIGHT - view.h, Math.max(0, view.y));
+    view.x = Math.min(WORLD - X0 - view.w, Math.max(-X0, view.x));
+    const span = W_BOTTOM - W_TOP;
+    view.y = view.h >= span ? W_TOP + (span - view.h) / 2 : Math.min(W_BOTTOM - view.h, Math.max(W_TOP, view.y));
   }
 
   function apply() {
@@ -86,6 +112,8 @@ export function createMap(container, { onSelect }) {
     const k = view.w / WIDTH; // les repères gardent la même taille à l'écran
     for (const m of markers.children) m.setAttribute('transform', `translate(${m.dataset.x} ${m.dataset.y}) scale(${k.toFixed(3)})`);
     towns.style.fontSize = `${(10 * Math.max(k, 0.25)).toFixed(2)}px`; // le texte garde une taille lisible
+    towns.style.display = k > 4 ? 'none' : ''; // villes masquées vues de loin
+    root.classList.toggle('far', k > 4);
     listeners.forEach((fn) => fn(view));
   }
   const schedule = () => { if (!frame) frame = requestAnimationFrame(apply); };
@@ -195,6 +223,12 @@ export function createMap(container, { onSelect }) {
     schedule();
   }
 
+  function world() {
+    view.w = WORLD;
+    view.h = view.w * (HEIGHT / WIDTH);
+    view.x = -X0;
+    schedule();
+  }
   function reset() {
     Object.assign(view, { x: 0, y: 0, w: WIDTH, h: HEIGHT });
     schedule();
@@ -210,7 +244,7 @@ export function createMap(container, { onSelect }) {
     root, canvas, layerImg, view, project, unproject, zoom,
     onView: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     setSpots, focusOn, reset, pan,
-    zoomIn: () => zoomAt(1.5), zoomOut: () => zoomAt(1 / 1.5),
+    zoomIn: () => zoomAt(1.5), zoomOut: () => zoomAt(1 / 1.5), world,
     clipSea(on) { if (on) layerImg.setAttribute('clip-path', 'url(#sea-clip)'); else layerImg.removeAttribute('clip-path'); }
   };
 }

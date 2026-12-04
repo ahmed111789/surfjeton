@@ -126,7 +126,8 @@
 [data-theme='dark'] .spot-row:hover { background: #0b2a37; }
 [data-theme='dark'] .dd-box, [data-theme='dark'] .weather-line, [data-theme='dark'] .dd-anomaly { background: #0b2a37; border-color: #1b3a49; }
 [data-theme='dark'] .map-zoom button, [data-theme='dark'] .map-legend { background: rgb(13 36 49 / 92%); color: var(--ink); }
-[data-theme='dark'] .land { fill: #2b2a22; }
+[data-theme='dark'] .land, [data-theme='dark'] .world-land { fill: #2b2a22; }
+[data-theme='dark'] .world-sea { fill: #06283a; }
 [data-theme='dark'] .beach { stroke: #4b4635; }
 [data-theme='dark'] .town { fill: #a99c7a; }
 [data-theme='dark'] .rec-form { background: #0d2431; color: var(--ink); }

@@ -130,9 +130,12 @@ export function createWind(map, weather) {
     }
   }
 
+  // Les particules ne naissent que là où le vent est connu : la partie visible de la côte basque.
   const respawn = (k) => {
-    particles[k * 3] = map.view.x + Math.random() * map.view.w;
-    particles[k * 3 + 1] = map.view.y + Math.random() * map.view.h;
+    const x0 = Math.max(0, map.view.x), x1 = Math.min(WIDTH, map.view.x + map.view.w);
+    const y0 = Math.max(0, map.view.y), y1 = Math.min(HEIGHT, map.view.y + map.view.h);
+    particles[k * 3] = x1 > x0 ? x0 + Math.random() * (x1 - x0) : 0;
+    particles[k * 3 + 1] = y1 > y0 ? y0 + Math.random() * (y1 - y0) : 0;
     particles[k * 3 + 2] = Math.random() * 80;
   };
   for (let k = 0; k < COUNT; k++) respawn(k);
@@ -161,7 +164,7 @@ export function createWind(map, weather) {
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
     ctx.lineWidth = 1.2 * dpr;
     ctx.beginPath();
-    const k2 = 0.025 * (v.w / WIDTH);
+    const k2 = 0.025 * Math.min(v.w / WIDTH, 3);
     for (let k = 0; k < COUNT; k++) {
       const o = k * 3;
       const x = particles[o];

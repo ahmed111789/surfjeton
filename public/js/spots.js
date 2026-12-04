@@ -28,6 +28,7 @@ function drawMap() {
 document.getElementById('zoom-in').addEventListener('click', () => map.zoomIn());
 document.getElementById('zoom-out').addEventListener('click', () => map.zoomOut());
 document.getElementById('zoom-reset').addEventListener('click', () => map.reset());
+document.getElementById('zoom-world').addEventListener('click', () => map.world());
 mapBox.addEventListener('keydown', (e) => {
   const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   if (e.target.closest('.marker') && (e.key === 'Enter' || e.key === ' ')) return;

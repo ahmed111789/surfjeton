@@ -687,3 +687,7 @@ main > .card:nth-of-type(n+3) { content-visibility: auto; contain-intrinsic-size
 }
 .reel span { display: block; height: 1em; line-height: 1; }
 #slot-status { min-height: 3em; }
+
+/* Terre entière (Natural Earth) sous la côte basque détaillée */
+.world-sea { fill: #0a4f6e; }
+.world-land { fill: #f3e6c4; }
