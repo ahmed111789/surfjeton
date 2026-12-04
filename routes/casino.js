@@ -1,4 +1,4 @@
-import { randomUUID, randomInt } from 'node:crypto';
+import { randomUUID, randomInt, randomBytes, createCipheriv, createDecipheriv, createHash } from 'node:crypto';
 import { query } from '../lib/db.js';
 import { send, readJson, deviceIdFrom, methodNotAllowed, handleError, isUuid } from '../lib/http.js';
 import { findSpot } from '../lib/spots.js';
@@ -9,6 +9,9 @@ import { MODEL } from '../public/js/lineup-model.js';
 // Le Line-up : un blackjack de vagues. Les vagues d'une série arrivent une à une ;
 // on prend celle-ci ou on attend une plus grosse, au risque que la série se termine.
 // La partie se joue sur le serveur : le navigateur ne connaît jamais les vagues à venir.
+// L'état d'une série voyage dans un ticket chiffré (AES-256-GCM) que seul le serveur sait lire :
+// n'importe quelle instance du serveur peut reprendre la partie, sans attendre la base.
+// Seul le résultat final est enregistré.
 
 const WELCOME = 100;
 const MAX_BET = 200;
@@ -16,6 +19,29 @@ const TIP_COST = 2;
 const BLUFF = 0.3; // le local ment une fois sur trois
 const RETENTION = '3 months';
 const fail = (message, status = 422) => Object.assign(new Error(message), { status });
+
+const TICKET_TTL = 60 * 60_000;
+const ticketKey = () => createHash('sha256').update(`surfjeton-lineup:${process.env.SESSION_SECRET || 'dev'}`).digest();
+
+function seal(game) {
+  const iv = randomBytes(12);
+  const c = createCipheriv('aes-256-gcm', ticketKey(), iv);
+  const data = Buffer.concat([c.update(JSON.stringify(game)), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), data]).toString('base64url');
+}
+
+function unseal(ticket, device) {
+  try {
+    const raw = Buffer.from(String(ticket), 'base64url');
+    const d = createDecipheriv('aes-256-gcm', ticketKey(), raw.subarray(0, 12));
+    d.setAuthTag(raw.subarray(12, 28));
+    const game = JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString());
+    if (game.device !== device || Date.now() - game.t > TICKET_TTL) throw new Error();
+    return game;
+  } catch {
+    throw fail('Série expirée : lance-en une nouvelle.', 410);
+  }
+}
 
 // Houle du spot, gardée 15 minutes en mémoire pour ne pas rappeler Open-Meteo à chaque partie.
 const swellCache = new Map();
@@ -69,17 +95,9 @@ function view(game, extra = {}) {
     status: game.status,
     amount: game.amount,
     tips: game.tips,
-    ...(done ? { waves: game.waves, ridden: game.ridden, payout: game.payout } : { local_says: talk(game) }),
+    ...(done ? { waves: game.waves, ridden: game.ridden, payout: game.payout } : { local_says: talk(game), ticket: seal(game) }),
     ...extra
   };
-}
-
-async function load(device, id) {
-  if (!isUuid(id)) throw fail('Partie inconnue', 404);
-  const [g] = await query('SELECT id, spot_id, amount, hs, period, waves, pos, tips, status FROM lineup_games WHERE id = $1 AND device_id = $2', [id, device]);
-  if (!g) throw fail('Partie inconnue', 404);
-  if (g.status !== 'en_cours') throw fail('Cette série est terminée.', 409);
-  return { ...g, waves: g.waves.map(Number), hs: Number(g.hs), period: Number(g.period) };
 }
 
 // Fin de série : le local surfe sa propre série (même houle) avec son réseau.
@@ -88,10 +106,13 @@ async function finish(game, ridden, status) {
   const local = localPlay(set, game.hs, game.period, MODEL);
   const payout = ridden > local.height ? game.amount * 2 : ridden === local.height ? game.amount : 0;
   Object.assign(game, { status, ridden, payout });
-  await query(
-    'UPDATE lineup_games SET status = $2, ridden = $3, local_height = $4, payout = $5, pos = $6 WHERE id = $1',
-    [game.id, status, ridden, local.height, payout, game.pos]
+  // Une seule écriture par série ; un ticket déjà joué ne peut pas être encaissé deux fois.
+  const saved = await query(
+    `INSERT INTO lineup_games (id, device_id, spot_id, amount, hs, period, waves, pos, tips, status, ridden, local_height, payout)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) ON CONFLICT (id) DO NOTHING RETURNING id`,
+    [game.id, game.device, game.spot_id, game.amount, game.hs, game.period, game.waves, game.pos, game.tips, status, ridden, local.height, payout]
   );
+  if (!saved.length) throw fail('Cette série est déjà terminée.', 409);
   return view(game, { local: { waves: set, index: local.index, height: local.height } });
 }
 
@@ -127,23 +148,17 @@ export default async function handler(req, res) {
       if (!spot) throw fail('Spot inconnu');
       const amount = Math.floor(Number(body.amount));
       if (!Number.isFinite(amount) || amount < 1 || amount > MAX_BET) throw fail(`Mise entre 1 et ${MAX_BET} jetons.`);
-      // Une série abandonnée en cours de route est perdue.
-      await query(`UPDATE lineup_games SET status = 'abandon' WHERE device_id = $1 AND status = 'en_cours'`, [device]);
       const [{ balance }, swell] = await Promise.all([walletOf(device), swellOf(spot)]);
       if (amount > balance) throw fail(`Pas assez de jetons (il t’en reste ${balance}).`);
       const game = {
-        id: randomUUID(), spot_id: spot.id, amount, hs: swell.hs, period: swell.period,
+        id: randomUUID(), device, t: Date.now(), spot_id: spot.id, amount, hs: swell.hs, period: swell.period,
         waves: makeSet(swell.hs, swell.period, rng(randomInt(2 ** 31))), pos: 0, tips: 0, status: 'en_cours'
       };
-      await query(
-        'INSERT INTO lineup_games (id, device_id, spot_id, amount, hs, period, waves) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-        [game.id, device, spot.id, amount, game.hs, game.period, game.waves]
-      );
       await query(`DELETE FROM lineup_games WHERE created_at < now() - interval '${RETENTION}'`);
       return send(res, 201, view(game, { source: swell.source }));
     }
 
-    const game = await load(device, body.id);
+    const game = unseal(body.ticket, device);
 
     if (body.action === 'wait') {
       game.pos += 1;
@@ -151,7 +166,6 @@ export default async function handler(req, res) {
         game.pos = game.waves.length - 1;
         return send(res, 200, await finish(game, 0, 'rate'));
       }
-      await query('UPDATE lineup_games SET pos = $2 WHERE id = $1', [game.id, game.pos]);
       return send(res, 200, view(game));
     }
 
@@ -160,9 +174,8 @@ export default async function handler(req, res) {
     if (body.action === 'tip') {
       // Le tuyau du coach : la vraie sortie du réseau, sans bluff, contre 2 jetons.
       const { balance } = await walletOf(device);
-      if (balance < TIP_COST) throw fail('Pas assez de jetons pour un tuyau.');
+      if (balance - game.amount - game.tips < TIP_COST) throw fail('Pas assez de jetons pour un tuyau.');
       game.tips += TIP_COST;
-      await query('UPDATE lineup_games SET tips = $2 WHERE id = $1', [game.id, game.tips]);
       const p = predict(MODEL, features(game.waves.slice(0, game.pos + 1), game.hs, game.period));
       return send(res, 200, view(game, { tip: Math.round(p * 100) }));
     }

@@ -71,7 +71,7 @@ async function act(action) {
   if (!game) return;
   setBusy(true);
   try {
-    const r = await api('/api/casino', { method: 'POST', body: { action, id: game.id } });
+    const r = await api('/api/casino', { method: 'POST', body: { action, ticket: game.ticket } });
     if (r.status !== 'en_cours') return showResult(r);
     game = { ...game, ...r };
     if (action === 'tip') {
@@ -82,6 +82,12 @@ async function act(action) {
     } else showWave();
   } catch (err) {
     showStatus($('status'), err.message, 'error');
+    // Série expirée ou déjà jouée : retour au départ au lieu de rester bloqué.
+    if (err.status === 409 || err.status === 410) {
+      game = null;
+      $('game').hidden = true;
+      $('start-form').hidden = false;
+    }
   } finally {
     setBusy(false);
   }
