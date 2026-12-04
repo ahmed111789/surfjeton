@@ -5,7 +5,12 @@
   "description": "Carnet de sessions de surf qui transmet des données utiles à Surfrider Foundation Europe.",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/dev.js"
+    "start": "node scripts/dev.js",
+    "dev": "node scripts/dev.js",
+    "reset": "node -e \"require('fs').rmSync('.data',{recursive:true,force:true})\"",
+    "train": "node scripts/train-lineup.mjs",
+    "bench": "node scripts/bench-lineup.mjs",
+    "greenskill": "node .claude/skills/greenskill-analyser/scripts/scan.mjs . --min=warn"
   },
   "engines": {
     "node": "22.x"

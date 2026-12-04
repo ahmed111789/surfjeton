@@ -1,8 +1,10 @@
 // Serveur de développement : sert public/ comme Vercel (URLs propres, 404.html)
-// et route /api/* vers les fonctions, avec une base PGlite en mémoire.
+// et route /api/* vers les fonctions, avec une base PostgreSQL embarquée (PGlite).
+// Aucune installation de base de données : les données sont gardées dans .data/pglite
+// (MEMORY=1 pour une base en mémoire, effacée à l'arrêt).
 
 import http from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, stat, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
@@ -12,7 +14,9 @@ const publicDir = path.join(root, 'public');
 const apiDir = path.join(root, 'api');
 const port = Number(process.env.PORT || 3000);
 
-const pg = new PGlite(process.env.PGLITE_DIR);
+const dataDir = process.env.MEMORY ? undefined : process.env.PGLITE_DIR || path.join(root, '.data', 'pglite');
+if (dataDir) await mkdir(dataDir, { recursive: true });
+const pg = new PGlite(dataDir);
 globalThis.__surfjetonLocalDb = {
   query: async (text, params) => (await pg.query(text, params)).rows,
   batch: (statements) => pg.exec(statements.join(';\n'))
@@ -90,11 +94,15 @@ const server = http.createServer(async (req, res) => {
   res.end(await readFile(target));
 });
 
-if (process.env.SEED) {
-  const { seed } = await import('./seed.js');
+// Données de démonstration fictives au premier lancement (base vide), sauf avec NO_SEED=1.
+{
   const { query } = await import('../lib/db.js');
-  await query('SELECT 1');
-  console.log(`${await seed(query)} sessions de démonstration ajoutées`);
+  const [{ n }] = await query('SELECT COUNT(*)::int AS n FROM sessions');
+  if ((n === 0 && !process.env.NO_SEED) || process.env.SEED) {
+    const { seed } = await import('./seed.js');
+    console.log(`${await seed(query)} sessions de démonstration ajoutées`);
+  }
+  console.log(dataDir ? `Base de données : ${path.relative(root, dataDir)} (gardée entre deux lancements)` : 'Base de données en mémoire');
 }
 
 server.listen(port, () => console.log(`SurfJeton sur http://localhost:${port}`));
